@@ -1,5 +1,5 @@
 // Zawody Feeder: praca bez internetu. Zmień numer wersji przy każdej aktualizacji plików.
-const V='zawody-v6';
+const V='zawody-v7';
 const LOCAL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','apple-touch-icon.png','biala/','biala/index.html','biala/manifest.webmanifest','biala/icon-192.png','biala/icon-512.png','biala/apple-touch-icon.png'];
 const CDN=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(async c=>{await c.addAll(LOCAL);await Promise.all(CDN.map(u=>fetch(u,{mode:'no-cors'}).then(r=>c.put(u,r)).catch(()=>{})))}));self.skipWaiting()});
