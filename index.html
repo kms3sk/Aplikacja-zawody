@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
 <title>Zawody Feeder</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#1f3664"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Zawody"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#1f3664;--card:#f9f9f9;--ink:#1f3664;--g:#009fe3;--g2:#009fe3;--mut:#5b6b85;--red:#d64545;--f:'Azo Sans','Lato',system-ui,sans-serif}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -570,4 +571,5 @@ function editModal(){const{d,id}=ui.edit,p=P(id),o=S.draw[d][id],r=S.res[d][id]|
 <div class="row"><button class="sec" onclick="saveRes('dnf')">Nieukończony</button><button class="sec" onclick="saveRes('del')">Usuń wynik</button><button class="sec" onclick="ui.edit=null;render()">Anuluj</button></div></div></div>`}
 addEventListener('hashchange',()=>{ui.edit=null;render();scrollTo(0,0)});
 render();
-</script></body></html>
+</script><script>try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}</script>
+</body></html>
