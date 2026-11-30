@@ -1,1 +1,1 @@
-# aplikacja-zawody
+# Aplikacja-zawody
