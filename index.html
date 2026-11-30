@@ -38,7 +38,7 @@ h3{margin:.1rem 0 .7rem;font-size:1.15rem;font-weight:700;color:var(--ink)}
 <nav id="nav"></nav><main id="app"></main>
 <script>
 var MAX=20;const PK0=['AC','AD','AE','AD','AE','BC','BD','BE','BD','BE','CA','CB','CE','CB','CD','DC','DA','DB','DA','DC','EA','EB','EC','EA','EB'];const KEY='zawody_feeder_v1',IDX='zawody_index_v1',CK=id=>'zawody_c_'+id,CFGD={name:'Zawody',K:2,per:10,D:2};
-function norm(x){x.cfg=x.cfg||{...CFGD};x.draw=x.draw||{};x.res=x.res||{};for(let d=1;d<=x.cfg.D;d++){x.draw[d]=x.draw[d]||{};x.res[d]=x.res[d]||{}}x.manual=x.manual||{};x.pk=x.pk||{};if(!Array.isArray(x.pkl))x.pkl=(x.cfg.D===2&&x.cfg.K===5)?[...PK0]:[];x.rnd=x.rnd||{};x.tie=x.tie||'shared';return x}
+function norm(x){x.cfg=x.cfg||{...CFGD};x.draw=x.draw||{};x.res=x.res||{};for(let d=1;d<=x.cfg.D;d++){x.draw[d]=x.draw[d]||{};x.res[d]=x.res[d]||{}}x.manual=x.manual||{};x.pk=x.pk||{};if(!Array.isArray(x.pkl))x.pkl=(x.cfg.D===2&&x.cfg.K===5)?[...PK0]:[];x.rnd=x.rnd||{};x.tie=x.tie||'shared';x.reg=x.reg||{};return x}
 const blank=cfg=>norm({cfg:{...CFGD,...(cfg||{})},pkl:[],players:[],nid:1,draw:{},res:{},tie:'shared',rnd:{},manual:{}});
 let IX={cur:null,list:[]},S=load(),ui={day:1,edit:null,errs:[],po:'no',pr:[]};upMax();
 function upMax(){MAX=S.cfg.K*S.cfg.per}
@@ -54,6 +54,7 @@ addEventListener('storage',()=>{S=load();upMax();render()});
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const kg=g=>g==null?'—':(g/1000).toLocaleString('pl-PL',{minimumFractionDigits:3,maximumFractionDigits:3})+' kg';
 const P=id=>S.players.find(p=>p.id===id);
+const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI','XXII','XXIII','XXIV','XXV','XXVI'],SN=s=>!s?'':S.cfg.sn==='rom'?(ROM[s.charCodeAt(0)-65]||s):s,PKS=c=>S.cfg.sn==='rom'?[...String(c||'')].map(SN).join('–'):String(c||'');
 const SL=i=>String.fromCharCode(65+i),K=()=>S.cfg.K,DAYS=()=>rng(1,S.cfg.D),SECS=()=>rng(0,S.cfg.K-1).map(SL);
 const stationsFor=sc=>{const i=typeof sc==='number'?sc:sc.charCodeAt(0)-65,q=S.cfg.per;return rng(i*q+1,(i+1)*q)},secOf=n=>(n>=1&&n<=MAX)?SL(Math.floor((n-1)/S.cfg.per)):'';
 const rng=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(_,i)=>a+i);
@@ -91,21 +92,23 @@ function autoDraw(d,ok){
   const N=S.players.length;if(N<1)return say('Dodaj zawodników.');
   if(Object.keys(S.draw[d]).length&&!ok)return ask('Nadpisać istniejące losowanie dnia '+d+'?',()=>autoDraw(d,1));
   const Kn=K(),sec={};
-  if(d===1){shuf(S.players.map(p=>p.id)).forEach((id,i)=>sec[id]=SL(i%Kn))}
+  const pkOk=S.cfg.D>1&&S.players.every(p=>{const c=PKL()[(S.pk[p.id]||0)-1];return c&&!pkErr(c)});
+  if(pkOk){S.players.forEach(p=>sec[p.id]=PKL()[S.pk[p.id]-1][d-1])}
+  else if(d===1){shuf(S.players.map(p=>p.id)).forEach((id,i)=>sec[id]=SL(i%Kn))}
   else{for(const p of S.players){const s0=S.draw[d-1][p.id]?.s;if(!s0)return say('Najpierw wykonaj losowanie dnia '+(d-1)+'.');sec[p.id]=SL((s0.charCodeAt(0)-64)%Kn)}}
   const nd={};
   for(const s of SECS()){const ids=S.players.filter(p=>sec[p.id]===s).map(p=>p.id),st=shuf(stationsFor(s));
-    if(ids.length>st.length)return say('Za dużo zawodników w sektorze '+s+'.');
+    if(ids.length>st.length)return say('Za dużo zawodników w sektorze '+SN(s)+'.');
     ids.forEach((id,i)=>nd[id]={s,st:st[i]})}
   S.draw[d]=nd;ui.errs=[];save()}
 function setDraw(d,id,f,v){const o=S.draw[d][id]||{},n=parseInt(v,10);o.st=isNaN(n)?undefined:n;const s0=secOf(n);if(s0)o.s=s0;S.draw[d][id]=o;save()}
-function liveSec(el,id,d){const n=parseInt(el.value),sec=secOf(n),b=document.getElementById('sb'+id);if(b)b.textContent=sec?'Sektor '+sec:'';
+function liveSec(el,id,d){const n=parseInt(el.value),sec=secOf(n),b=document.getElementById('sb'+id);if(b)b.textContent=sec?'Sektor '+SN(sec):'';
   const o=S.draw[d][id]||{};o.st=isNaN(n)?undefined:n;if(sec)o.s=sec;S.draw[d][id]=o;try{localStorage.setItem(CK(IX.cur),JSON.stringify(S))}catch(e){}}
 function validate(d){const e=[],seen={};
   for(const p of S.players){const o=S.draw[d][p.id];
     if(!o||!o.s||!o.st){e.push('Brak losowania: '+p.name);continue}
-    if(!stationsFor(o.s).includes(o.st))e.push(p.name+': stanowisko '+o.st+' poza sektorem '+o.s);
-    if(seen[o.st])e.push('Stanowisko '+o.st+' zajęte przez '+P(seen[o.st]).name+' i '+p.name);seen[o.st]=p.id;
+    if(!stationsFor(o.s).includes(o.st))e.push(p.name+': stanowisko '+o.st+' poza sektorem '+SN(o.s));
+    {const c=PKL()[(S.pk[p.id]||0)-1];if(S.cfg.D>1&&c&&c.length===S.cfg.D&&c[d-1]!==o.s)e.push(p.name+': według pakietu '+PKS(c)+' w dniu '+d+' powinien być sektor '+SN(c[d-1]))}if(seen[o.st])e.push('Stanowisko '+o.st+' zajęte przez '+P(seen[o.st]).name+' i '+p.name);seen[o.st]=p.id;
     if(d>1&&K()>1){const a=S.draw[d-1][p.id];if(a&&a.s===o.s)e.push(p.name+': w dniu '+d+' musi być inny sektor niż w dniu '+(d-1))}}
   return e}
 // ---------- wyniki ----------
@@ -126,13 +129,13 @@ function saveRes(kind){const{d,id}=ui.edit,w=document.getElementById('wi').value
   ui.edit=null;save()}
 // ---------- widoki ----------
 const R={};
-const NAV=()=>[['home','Start'],['comps','Zawody'],['setup','Ustawienia'],['players','Zawodnicy'],...(S.cfg.D>=2?[['pkg','Pakiety z sektorami'],['pkdraw','Pakiety z sektorami losowanie']]:[]),['draw','Losowanie'],['sheets','Karty'],...DAYS().map(d=>['res'+d,'Wyniki D'+d]),...DAYS().map(d=>['rank'+d,'Ranking D'+d]),['final','Klasyfikacja'],['sectors','Sektory'],['admin','Admin'],['analiza','Analiza']];
+const NAV=()=>[['home','Start'],['comps','Zawody'],['setup','Ustawienia'],['players','Zawodnicy'],...(S.cfg.D>=2?[['pkg','Pakiety z sektorami'],['pkdraw','Pakiety z sektorami losowanie']]:[]),['draw','Losowanie'],['sheets','Karty'],...DAYS().map(d=>['res'+d,'Wyniki D'+d]),...DAYS().map(d=>['rank'+d,'Ranking D'+d]),['final','Klasyfikacja'],['sectors','Sektory'],['admin','Admin'],['analiza','Analiza'],['help','Instrukcja'],['reg','Regulamin']];
 const pl=(n,a,b,c)=>n==1?a:(n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14))?b:c;
 const route=()=>location.hash.slice(1)||'home';
 function pill(x){return x.status==='ok'?'<span class="ok">🟢 WYNIK WPISANY</span>':x.status==='dnf'?'<span class="mut">⚪ NIEUKOŃCZONY</span>':'<span class="mut">⚪ BRAK WYNIKU</span>'}
 const pb=k=>`<div class="row np"><button class="sec" onclick="window.print()">Drukuj</button><button onclick="expo('${k}','pdf')">PDF</button><button onclick="expo('${k}','xlsx')">Excel</button><button class="sec" onclick="expo('${k}','csv')">CSV</button><button class="sec" onclick="expo('${k}','png')">PNG</button></div>`;
 R.home=()=>`<h1>${esc(S.cfg.name)}</h1><div class="card"><span class="mut">${S.players.length}/${MAX} zawodników · ${K()} ${pl(K(),'sektor','sektory','sektorów')} po ${S.cfg.per} os. · ${S.cfg.D} ${pl(S.cfg.D,'dzień','dni','dni')}</span></div>
-<div class="grid">${[['players','ZAWODNICY'],...(S.cfg.D>=2?[['pkg','PAKIETY Z SEKTORAMI'],['pkdraw','PAKIETY — LOSOWANIE']]:[]),['draw','LOSOWANIE'],['sheets','KARTY DO DRUKU'],...DAYS().map(d=>['res'+d,'WYNIKI — DZIEŃ '+d]),...DAYS().map(d=>['rank'+d,'RANKING DNIA '+d]),['final','KLASYFIKACJA KOŃCOWA'],['sectors','SEKTORY'],['comps','ZAWODY'],['setup','USTAWIENIA'],['admin','ADMIN / KOPIA'],['analiza','ANALIZA']].map(([h,t],i)=>`<a class="big ${i%3==2?'alt':''}" href="#${h}">${t}</a>`).join('')}</div>`;
+<div class="grid">${[['players','ZAWODNICY'],...(S.cfg.D>=2?[['pkg','PAKIETY Z SEKTORAMI'],['pkdraw','PAKIETY — LOSOWANIE']]:[]),['draw','LOSOWANIE'],['sheets','KARTY DO DRUKU'],...DAYS().map(d=>['res'+d,'WYNIKI — DZIEŃ '+d]),...DAYS().map(d=>['rank'+d,'RANKING DNIA '+d]),['final','KLASYFIKACJA KOŃCOWA'],['sectors','SEKTORY'],['comps','ZAWODY'],['setup','USTAWIENIA'],['admin','ADMIN / KOPIA'],['analiza','ANALIZA'],['help','INSTRUKCJA'],['reg','REGULAMIN']].map(([h,t],i)=>`<a class="big ${i%3==2?'alt':''}" href="#${h}">${t}</a>`).join('')}</div>`;
 const plCmp=(a,b)=>String(a.name||'').trim().localeCompare(String(b.name||'').trim(),'pl',{sensitivity:'base'})||a.no-b.no;
 function pOrd(){const l=[...S.players];if(ui.po==='az')return l.sort(plCmp);if(ui.po==='rnd'){const ix=id=>{const i=ui.pr.indexOf(id);return i<0?1e9:i};return l.sort((a,b)=>ix(a.id)-ix(b.id)||a.no-b.no)}return l.sort((a,b)=>a.no-b.no)}
 function setPO(m,ok){if(!S.players.length)return say('Najpierw dodaj zawodników.');if(!ok)return ask(m==='az'?'Ułożyć zawodników alfabetycznie (wg kolumny Imię i nazwisko) i nadać numery 1–'+S.players.length+'? Dotychczasowe numery zostaną zastąpione.':'Wylosować kolejność zawodników i nadać numery 1–'+S.players.length+'? Dotychczasowe numery zostaną zastąpione.',()=>setPO(m,1));(m==='az'?[...S.players].sort(plCmp):shuf(S.players)).forEach((q,k)=>q.no=k+1);ui.po='no';save()}
@@ -159,11 +162,11 @@ function delP(id,ok){if(!ok)return ask('Usunąć zawodnika '+P(id).name+' wraz z
   S.players=S.players.filter(p=>p.id!==id);for(const d of DAYS()){delete S.draw[d][id];delete S.res[d][id]}delete S.manual[id];delete S.pk[id];save()}
 R.draw=()=>{const d=Math.min(ui.day,S.cfg.D),e=validate(d);
   return `<h2>Losowanie</h2>${pb('draw'+d)}<div class="row np">${DAYS().map(x=>`<button class="${x===d?'':'sec'}" onclick="ui.day=${x};render()">Dzień ${x}</button>`).join('')}<button onclick="autoDraw(${d})">🎲 Losuj automatycznie</button></div>
-<p class="mut">${SECS().map(s=>`Sektor ${s}: stanowiska ${stationsFor(s)[0]}–${stationsFor(s).slice(-1)[0]}`).join(', ')}.${d>1&&K()>1?' Zawodnik przechodzi do innego sektora niż poprzedniego dnia.':''}</p>
+<p class="mut">${SECS().map(s=>`Sektor ${SN(s)}: stanowiska ${stationsFor(s)[0]}–${stationsFor(s).slice(-1)[0]}`).join(', ')}.${d>1&&K()>1?' Zawodnik przechodzi do innego sektora niż poprzedniego dnia.':''}</p>
 ${e.slice(0,8).map(x=>`<div class="err">${esc(x)}</div>`).join('')}${e.length>8?`<div class="err">…i ${e.length-8} więcej</div>`:''}${!e.length&&S.players.length?'<div class="card ok">✔ Losowanie poprawne</div>':''}
-<div class="card w"><table><tr><th>Zawodnik</th><th>Nr stanowiska → sektor</th></tr>${[...S.players].sort((a,b)=>a.no-b.no).map(p=>{const o=S.draw[d][p.id]||{};return`<tr><td>${p.no}. ${esc(p.name)}</td><td><input type="number" style="width:80px" value="${o.st??''}" oninput="liveSec(this,${p.id},${d})" onchange="setDraw(${d},${p.id},'st',this.value)"> <b id="sb${p.id}" style="color:var(--g);margin-left:6px">${o.s?'Sektor '+o.s:''}</b></td></tr>`}).join('')}</table></div>`};
+<div class="card w"><table><tr><th>Zawodnik</th><th>Nr stanowiska → sektor</th></tr>${[...S.players].sort((a,b)=>a.no-b.no).map(p=>{const o=S.draw[d][p.id]||{};return`<tr><td>${p.no}. ${esc(p.name)}</td><td><input type="number" style="width:80px" value="${o.st??''}" oninput="liveSec(this,${p.id},${d})" onchange="setDraw(${d},${p.id},'st',this.value)"> <b id="sb${p.id}" style="color:var(--g);margin-left:6px">${o.s?'Sektor '+SN(o.s):''}</b></td></tr>`}).join('')}</table></div>`};
 function resView(d){const C=compute();
-  return `<h2>Wyniki — dzień ${d}</h2>${pb('res'+d)}<div class="row np"><button class="sec" onclick="randRes(${d})">🎲 Losuj wyniki (test)</button></div><p class="mut">Dotknij zawodnika, aby wpisać lub poprawić wynik.</p>`+SECS().map(s=>`<div class="card secres"><div class="sech">Sektor ${s}</div><table style="table-layout:fixed"><colgroup><col style="width:22%"><col style="width:44%"><col style="width:34%"></colgroup><tr class="colh"><th style="text-align:center">Nr stanowiska</th><th>Zawodnik</th><th style="text-align:center">Waga / pkt</th></tr>${S.players.filter(p=>S.draw[d][p.id]?.s===s).sort((a,b)=>S.draw[d][a.id].st-S.draw[d][b.id].st).map(p=>{const x=C.D[d][p.id];return`<tr onclick="openEdit(${d},${p.id})" style="cursor:pointer"><td class="num" style="text-align:center;font-weight:700">${x.st}</td><td>${esc(p.name)}<br>${pill(x)}</td><td class="num" style="text-align:center">${x.g==null?'—':kg(x.g)}<br><span class="mut">${x.pts!=null?x.pts+' pkt':''}</span></td></tr>`}).join('')||'<tr><td class="mut">Brak przypisanych zawodników — wykonaj losowanie.</td></tr>'}<tr style="border-top:2px solid var(--ink)"><td></td><td style="text-align:right"><b>Łącznie waga (kg)</b></td><td class="num" style="text-align:center">${kg(S.players.filter(p=>S.draw[d][p.id]?.s===s).reduce((a,p)=>a+(C.D[d][p.id].g??0),0))}</td></tr></table></div>`).join('')
+  return `<h2>Wyniki — dzień ${d}</h2>${pb('res'+d)}<div class="row np"><button class="sec" onclick="randRes(${d})">🎲 Losuj wyniki (test)</button></div><p class="mut">Dotknij zawodnika, aby wpisać lub poprawić wynik.</p>`+SECS().map(s=>`<div class="card secres"><div class="sech">Sektor ${SN(s)}</div><table style="table-layout:fixed"><colgroup><col style="width:22%"><col style="width:44%"><col style="width:34%"></colgroup><tr class="colh"><th style="text-align:center">Nr stanowiska</th><th>Zawodnik</th><th style="text-align:center">Waga / pkt</th></tr>${S.players.filter(p=>S.draw[d][p.id]?.s===s).sort((a,b)=>S.draw[d][a.id].st-S.draw[d][b.id].st).map(p=>{const x=C.D[d][p.id];return`<tr onclick="openEdit(${d},${p.id})" style="cursor:pointer"><td class="num" style="text-align:center;font-weight:700">${x.st}</td><td>${esc(p.name)}<br>${pill(x)}</td><td class="num" style="text-align:center">${x.g==null?'—':kg(x.g)}<br><span class="mut">${x.pts!=null?x.pts+' pkt':''}</span></td></tr>`}).join('')||'<tr><td class="mut">Brak przypisanych zawodników — wykonaj losowanie.</td></tr>'}<tr style="border-top:2px solid var(--ink)"><td></td><td style="text-align:right"><b>Łącznie waga (kg)</b></td><td class="num" style="text-align:center">${kg(S.players.filter(p=>S.draw[d][p.id]?.s===s).reduce((a,p)=>a+(C.D[d][p.id].g??0),0))}</td></tr></table></div>`).join('')
   +`<div class="card"><table style="table-layout:fixed"><colgroup><col style="width:22%"><col style="width:44%"><col style="width:34%"></colgroup><tr><td></td><td style="text-align:right"><b>Łącznie waga (kg)</b></td><td class="num" style="text-align:center">${kg(S.players.reduce((a,p)=>a+(C.D[d][p.id].g??0),0))}</td></tr></table></div>`
   +(S.players.some(p=>!S.draw[d][p.id]?.s)?'<div class="err">Część zawodników nie ma sektora w tym dniu.</div>':'')}
 function randRes(d,ok){if(!ok&&Object.keys(S.res[d]).length)return ask('Nadpisać istniejące wyniki dnia '+d+' losowymi?',()=>randRes(d,1));
@@ -171,7 +174,7 @@ function randRes(d,ok){if(!ok&&Object.keys(S.res[d]).length)return ask('Nadpisa�
   l.forEach(p=>{S.res[d][p.id]=Math.random()<.1?{st:'ok',g:0}:{st:'ok',g:Math.round((3000+Math.random()*50000)/10)*10,n:5+Math.random()*30|0,b:500+Math.random()*3000|0}});save()}
 R.res1=()=>resView(1);R.res2=()=>resView(2);
 const rankView=d=>{const{ok,rest}=compute().day[d];
-  return `<h2>Ranking — dzień ${d}</h2>${pb('r'+d)}<div class="card w"><table class="ctr l2"><tr><th>Miejsce</th><th>Zawodnik</th><th>Sektor</th><th>Nr stanowiska</th><th>Waga</th><th>Punkty</th></tr>${ok.map(r=>`<tr><td class="pl">${r.place}</td><td>${esc(r.p.name)}</td><td>${r.s}</td><td>${r.st}</td><td class="num">${kg(r.g)}</td><td class="num">${r.pts}</td></tr>`).join('')}${rest.map(r=>`<tr class="mut"><td>—</td><td>${esc(r.p.name)}</td><td>${r.s||'-'}</td><td>${r.st||'-'}</td><td colspan="2">${r.status==='dnf'?'nieukończony':'brak danych'}</td></tr>`).join('')}<tr style="border-top:2px solid var(--ink)"><td></td><td></td><td></td><td style="text-align:right"><b>Łącznie waga (kg)</b></td><td class="num">${kg(ok.reduce((a,r)=>a+r.g,0))}</td><td></td></tr></table></div>`};
+  return `<h2>Ranking — dzień ${d}</h2>${pb('r'+d)}<div class="card w"><table class="ctr l2"><tr><th>Miejsce</th><th>Zawodnik</th><th>Sektor</th><th>Nr stanowiska</th><th>Waga</th><th>Punkty</th></tr>${ok.map(r=>`<tr><td class="pl">${r.place}</td><td>${esc(r.p.name)}</td><td>${SN(r.s)}</td><td>${r.st}</td><td class="num">${kg(r.g)}</td><td class="num">${r.pts}</td></tr>`).join('')}${rest.map(r=>`<tr class="mut"><td>—</td><td>${esc(r.p.name)}</td><td>${SN(r.s)||'-'}</td><td>${r.st||'-'}</td><td colspan="2">${r.status==='dnf'?'nieukończony':'brak danych'}</td></tr>`).join('')}<tr style="border-top:2px solid var(--ink)"><td></td><td></td><td></td><td style="text-align:right"><b>Łącznie waga (kg)</b></td><td class="num">${kg(ok.reduce((a,r)=>a+r.g,0))}</td><td></td></tr></table></div>`};
 R.rank1=()=>rankView(1);R.rank2=()=>rankView(2);
 R.final=()=>{const C=compute(),rows=[...C.full,...C.part,...C.none],Ds=DAYS();
   return `<h2>Klasyfikacja końcowa</h2>${pb('final')}
@@ -185,22 +188,22 @@ async function saveFile(n,data){
 const dl=(n,t)=>saveFile(n,t);
 const lib=(u,g)=>new Promise((ok,no)=>{if(window[g])return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('Nie udało się załadować biblioteki (brak internetu?).'));document.head.appendChild(s)});
 function tbl(kind){const C=compute(),Ds=DAYS(),num=+kind.replace(/\D/g,''),tr=a=>{a.k='t';return a},lb=a=>{a.k='l';return a};
-  if(kind==='pkg')return{t:'Pakiety z sektorami',minW:560,wi:[],lc:[],h:['Nr pakietu','Pakiet'],rows:PKL().map((c,i)=>[i+1,c])};
-  if(kind==='pkdraw')return{t:'Pakiety z sektorami — losowanie',minW:820,wi:[],lc:[1],h:['Nr','Zawodnik','Nr pakietu','Pakiet'],rows:[...S.players].sort((a,b)=>a.no-b.no).map(p=>[p.no,p.name,S.pk[p.id]||'',S.pk[p.id]?PKL()[S.pk[p.id]-1]||'':''])};
+  if(kind==='pkg')return{t:'Pakiety z sektorami',minW:560,wi:[],lc:[],h:['Nr pakietu','Pakiet'],rows:PKL().map((c,i)=>[i+1,PKS(c)])};
+  if(kind==='pkdraw')return{t:'Pakiety z sektorami — losowanie',minW:820,wi:[],lc:[1],h:['Nr','Zawodnik','Nr pakietu','Pakiet'],rows:[...S.players].sort((a,b)=>a.no-b.no).map(p=>[p.no,p.name,S.pk[p.id]||'',S.pk[p.id]?PKS(PKL()[S.pk[p.id]-1]||''):''])};
   if(kind==='final'){const rows=[...C.full,...C.part,...C.none];
     return{t:'Klasyfikacja końcowa',lc:[1],wi:[...Ds.map((d,i)=>4+i*4),2+4*Ds.length+1],
       h:['Miejsce','Zawodnik',...Ds.flatMap(d=>['D'+d+' sektor','D'+d+' nr stanowiska','D'+d+' waga (kg)','D'+d+' punkty']),'Suma punktów','Łącznie waga (kg)'],
-      rows:[...rows.map(r=>[r.full?r.place:'',r.p.name,...r.x.flatMap(y=>[y.s||'',y.st||'',y.g,y.pts??'']),r.any?r.pts:'',r.any?r.g:null]),
+      rows:[...rows.map(r=>[r.full?r.place:'',r.p.name,...r.x.flatMap(y=>[SN(y.s),y.st||'',y.g,y.pts??'']),r.any?r.pts:'',r.any?r.g:null]),
         tr(['','',...Ds.flatMap((d,i)=>['','Łącznie waga (kg)',rows.reduce((a,r)=>a+(r.x[i].g??0),0),'']),'Łącznie waga (kg)',rows.reduce((a,r)=>a+r.g,0)])]}}
   if(kind==='players')return{t:'Zawodnicy',lc:[1,2],wi:[],h:['Nr','Zawodnik','Klub'],rows:pOrd().map(p=>[p.no,p.name,p.club||''])};
   if(kind.startsWith('draw')){const d=num;
-    return{t:'Losowanie — dzień '+d,wi:[],lc:[0],h:['Zawodnik','Sektor','Nr stanowiska'],rows:S.players.map(p=>({p,o:S.draw[d][p.id]||{}})).sort((a,b)=>(a.o.st||999)-(b.o.st||999)).map(x=>[x.p.name,x.o.s||'',x.o.st||''])}}
+    return{t:'Losowanie — dzień '+d,wi:[],lc:[0],h:['Zawodnik','Sektor','Nr stanowiska'],rows:S.players.map(p=>({p,o:S.draw[d][p.id]||{}})).sort((a,b)=>(a.o.st||999)-(b.o.st||999)).map(x=>[x.p.name,SN(x.o.s),x.o.st||''])}}
   if(kind.startsWith('res')){const d=num;
     const l=S.players.map(p=>({p,...C.D[d][p.id]})).sort((a,b)=>(a.s||'Z').localeCompare(b.s||'Z')||(a.st||999)-(b.st||999));
     const H=['Nr stanowiska','Zawodnik','Status','Waga (kg)','Punkty'],rows=[],mk=(k,a)=>{a.k=k;return a};
     [...SECS(),''].forEach(sec=>{const g=l.filter(x=>(x.s||'')===sec);if(!g.length)return;
       if(rows.length)rows.push(mk('g',['','','','','']));
-      rows.push(mk('s',[sec?'Sektor '+sec:'Bez sektora','','','','']));rows.push(mk('h',H));
+      rows.push(mk('s',[sec?'Sektor '+SN(sec):'Bez sektora','','','','']));rows.push(mk('h',H));
       g.forEach(x=>rows.push([x.st||'',x.p.name,x.status==='ok'?(x.g===0?'brak ryby (0 g)':'wynik wpisany'):x.status==='dnf'?'nieukończony':'brak wyniku',x.g,x.pts??'']));
       rows.push(mk('t',['','','Łącznie waga (kg)',g.reduce((a,x)=>a+(x.g??0),0),'']))});
     rows.push(mk('g',['','','','','']));
@@ -209,7 +212,7 @@ function tbl(kind){const C=compute(),Ds=DAYS(),num=+kind.replace(/\D/g,''),tr=a=
   if(kind.startsWith('sec')){const d=num,rows=[],mk=(k,a)=>{a.k=k;return a};
     SECS().forEach((sec,si)=>{const l=S.players.map(p=>({p,...C.D[d][p.id]})).filter(x=>x.s===sec),ok=l.filter(x=>x.pts!=null).sort((a,b)=>a.pts-b.pts||b.g-a.g),gs=ok.map(x=>x.g),sum=gs.reduce((a,b)=>a+b,0);
       if(si)rows.push(mk('g',['','','','']));
-      rows.push(mk('s',['Sektor '+sec,'','','']));rows.push(mk('h',['Punkty','Nr stanowiska','Zawodnik','Waga (kg)']));
+      rows.push(mk('s',['Sektor '+SN(sec),'','','']));rows.push(mk('h',['Punkty','Nr stanowiska','Zawodnik','Waga (kg)']));
       ok.forEach(x=>rows.push([x.pts,x.st,x.p.name,x.g]));
       l.filter(x=>x.pts==null).forEach(x=>rows.push(['—',x.st||'',x.p.name,null]));
       rows.push(mk('t',['','','Łącznie waga (kg)',sum]));
@@ -217,7 +220,7 @@ function tbl(kind){const C=compute(),Ds=DAYS(),num=+kind.replace(/\D/g,''),tr=a=
     return{t:'Sektory — dzień '+d,wi:[3],lc:[2],noHead:1,h:['Punkty','Nr stanowiska','Zawodnik','Waga (kg)'],rows}}
   const d=num,{ok,rest}=C.day[d];
   return{t:'Ranking — dzień '+d,wi:[4],lc:[1],h:['Miejsce','Zawodnik','Sektor','Nr stanowiska','Waga (kg)','Punkty'],
-    rows:[...ok.map(r=>[r.place,r.p.name,r.s,r.st,r.g,r.pts]),...rest.map(r=>['—',r.p.name,r.s||'',r.st||'',null,'']),
+    rows:[...ok.map(r=>[r.place,r.p.name,SN(r.s),r.st,r.g,r.pts]),...rest.map(r=>['—',r.p.name,SN(r.s),r.st||'',null,'']),
     tr(['','','','Łącznie waga (kg)',ok.reduce((a,r)=>a+r.g,0),''])]}}
 function pdfDoc(T,cell){const cc=i=>T.lc?!T.lc.includes(i):(T.noHead?(i===0||i>=3):true);const W=1754,H=1240,M=50,rh=46,F="'Lato','Azo Sans',Arial,sans-serif";
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
@@ -288,7 +291,7 @@ async function expo(kind,fmt){try{await LI.decode()}catch(e){}const T=tbl(kind),
 R.sectors=()=>{const C=compute(),d=Math.min(ui.day,S.cfg.D);
   return `<h2>Sektory</h2><div class="row np">${DAYS().map(x=>`<button class="${x===d?'':'sec'}" onclick="ui.day=${x};render()">Dzień ${x}</button>`).join('')}</div>${pb('sec'+d)}`+SECS().map(s=>{
     const l=S.players.map(p=>({p,...C.D[d][p.id]})).filter(x=>x.s===s),ok=l.filter(x=>x.pts!=null).sort((a,b)=>a.pts-b.pts||b.g-a.g),gs=ok.map(x=>x.g),sum=gs.reduce((a,b)=>a+b,0);
-    return `<div class="card secres"><div class="sech">Sektor ${s}</div><table class="ctr l3" style="table-layout:fixed"><colgroup><col style="width:16%"><col style="width:22%"><col style="width:32%"><col style="width:30%"></colgroup><tr class="colh"><th>Punkty</th><th>Nr stanowiska</th><th>Zawodnik</th><th>Waga</th></tr>${ok.map(x=>`<tr><td class="pl">${x.pts}</td><td class="num">${x.st}</td><td>${esc(x.p.name)}</td><td class="num">${kg(x.g)}</td></tr>`).join('')}${l.filter(x=>x.pts==null).map(x=>`<tr class="mut"><td>—</td><td>${x.st||'—'}</td><td>${esc(x.p.name)}</td><td>brak danych</td></tr>`).join('')}<tr style="border-top:2px solid var(--ink)"><td></td><td></td><td style="text-align:right"><b>Łącznie waga (kg)</b></td><td class="num">${kg(sum)}</td></tr>${gs.length?`<tr><td></td><td></td><td style="text-align:right" class="mut">Średnia</td><td>${kg(Math.round(sum/gs.length))}</td></tr><tr><td></td><td></td><td style="text-align:right" class="mut">Największa</td><td>${kg(Math.max(...gs))}</td></tr><tr><td></td><td></td><td style="text-align:right" class="mut">Najmniejsza</td><td>${kg(Math.min(...gs))}</td></tr>`:''}</table></div>`}).join('')};
+    return `<div class="card secres"><div class="sech">Sektor ${SN(s)}</div><table class="ctr l3" style="table-layout:fixed"><colgroup><col style="width:16%"><col style="width:22%"><col style="width:32%"><col style="width:30%"></colgroup><tr class="colh"><th>Punkty</th><th>Nr stanowiska</th><th>Zawodnik</th><th>Waga</th></tr>${ok.map(x=>`<tr><td class="pl">${x.pts}</td><td class="num">${x.st}</td><td>${esc(x.p.name)}</td><td class="num">${kg(x.g)}</td></tr>`).join('')}${l.filter(x=>x.pts==null).map(x=>`<tr class="mut"><td>—</td><td>${x.st||'—'}</td><td>${esc(x.p.name)}</td><td>brak danych</td></tr>`).join('')}<tr style="border-top:2px solid var(--ink)"><td></td><td></td><td style="text-align:right"><b>Łącznie waga (kg)</b></td><td class="num">${kg(sum)}</td></tr>${gs.length?`<tr><td></td><td></td><td style="text-align:right" class="mut">Średnia</td><td>${kg(Math.round(sum/gs.length))}</td></tr><tr><td></td><td></td><td style="text-align:right" class="mut">Największa</td><td>${kg(Math.max(...gs))}</td></tr><tr><td></td><td></td><td style="text-align:right" class="mut">Najmniejsza</td><td>${kg(Math.min(...gs))}</td></tr>`:''}</table></div>`}).join('')};
 R.admin=()=>{const C=compute(),tied=[...C.full];
   return `<h2>Panel administratora</h2>
 <div class="card"><b>Wygląd aplikacji</b><div class="row"><button class="${TH==1?'':'sec'}" onclick="setTheme(1)">Wersja 1</button><button class="${TH==2?'':'sec'}" onclick="setTheme(2)">Wersja 2</button><button class="${TH==3?'':'sec'}" onclick="setTheme(3)">Wersja 3</button></div><span class="mut">Wersja 1 — kolory Brand Book Niczuk. Wersja 2 — czerń i odcienie szarości. Wersja 3 — grafit i czerwień dopasowane do logo Solski Team. Logo Solski Team pojawia się tylko w Wersji 3 (na kartach, plikach PNG/PDF i w Analizie). Wersje 1 i 2 są bez logo; wybór obejmuje też pliki PNG i PDF.</span></div>
@@ -308,11 +311,11 @@ function sample(ok){if(S.players.length&&!ok)return ask('Zastąpić obecne dane 
   ui.errs=[];save()}
 R.setup=()=>{const nw=ui.newc||!IX.cur,c=nw?{...CFGD,name:''}:S.cfg;
   return `<h2>${nw?'Nowe zawody':'Ustawienia zawodów'}</h2><div class="card"><label>Nazwa zawodów</label><input id="cn" style="width:100%" value="${esc(c.name)}" placeholder="np. Puchar Wiosny">
-<div class="row"><div><label>Liczba sektorów (1–26)</label><br><input id="ck" type="number" min="1" max="26" style="width:120px" value="${c.K}"></div><div><label>Osób w sektorze</label><br><input id="cp" type="number" min="1" max="50" style="width:120px" value="${c.per}"></div><div><label>Liczba dni</label><br><input id="cd" type="number" min="1" max="6" style="width:120px" value="${c.D}"></div></div>
-<p class="mut">Zawodnik zmienia sektor każdego dnia (kolejny sektor po poprzednim), więc przy kilku sektorach liczba dni nie może być większa niż liczba sektorów. Stanowiska numerowane są kolejno: sektor A zaczyna od 1, każdy następny od miejsca po poprzednim.</p>
+<div class="row"><div><label>Liczba sektorów (1–26)</label><br><input id="ck" type="number" min="1" max="26" style="width:120px" value="${c.K}"></div><div><label>Osób w sektorze</label><br><input id="cp" type="number" min="1" max="50" style="width:120px" value="${c.per}"></div><div><label>Liczba dni</label><br><input id="cd" type="number" min="1" max="6" style="width:120px" value="${c.D}"></div><div><label>Oznaczenie sektorów</label><br><select id="csn" style="width:160px"><option value="abc" ${c.sn!=='rom'?'selected':''}>A, B, C…</option><option value="rom" ${c.sn==='rom'?'selected':''}>I, II, III…</option></select></div></div>
+<p class="mut">Zawodnik zmienia sektor każdego dnia (według pakietów albo kolejny sektor po poprzednim), więc przy kilku sektorach liczba dni nie może być większa niż liczba sektorów. Stanowiska numerowane są kolejno: pierwszy sektor zaczyna od 1, każdy następny od miejsca po poprzednim.</p>
 <div class="row"><button onclick="setupSave()">${nw?'Utwórz zawody':'Zapisz'}</button>${nw&&IX.cur?'<button class="sec" onclick="cancelNew()">Anuluj</button>':''}</div></div>`};
 function cancelNew(){ui.newc=false;location.hash='#comps';render()}
-function setupSave(){const g=id=>document.getElementById(id).value,cfg={name:g('cn').trim()||'Zawody',K:parseInt(g('ck')),per:parseInt(g('cp')),D:parseInt(g('cd'))};
+function setupSave(){const g=id=>document.getElementById(id).value,cfg={name:g('cn').trim()||'Zawody',K:parseInt(g('ck')),per:parseInt(g('cp')),D:parseInt(g('cd')),sn:g('csn')};
   if(!(cfg.K>=1&&cfg.K<=26&&cfg.per>=1&&cfg.per<=50&&cfg.D>=1&&cfg.D<=6))return say('Sprawdź liczby: sektory 1–26, osób w sektorze 1–50, dni 1–6.');
   if(cfg.K>1&&cfg.D>cfg.K)return say('Przy '+cfg.K+' sektorach można rozegrać najwyżej '+cfg.K+' dni (każdego dnia inny sektor).');
   const nw=ui.newc||!IX.cur;
@@ -337,7 +340,7 @@ R.sheets=()=>{const d=Math.min(ui.day,S.cfg.D),miss=S.players.filter(p=>!(S.draw
   return `<h2>Karty wyników</h2><p class="mut">Wydrukuj karty na zawody: osobna strona dla każdego sektora, z zawodnikami i numerami stanowisk. Wyniki zapisujesz na kartce, a do aplikacji wpisujesz je po zawodach.</p>
 <div class="row np">${DAYS().map(x=>`<button class="${x===d?'':'sec'}" onclick="ui.day=${x};render()">Dzień ${x}</button>`).join('')}</div>
 <div class="row np"><button onclick="sheetsPDF(${d})">PDF — dzień ${d}</button>${S.cfg.D>1?'<button onclick="sheetsPDF(0)">PDF — wszystkie dni</button>':''}<button class="sec" onclick="window.print()">Drukuj</button></div>
-${miss?`<div class="err">Losowanie dnia ${d} jest niepełne (zawodników bez stanowiska: ${miss}). Uzupełnij je przed drukiem.</div>`:''}`+SECS().map(s=>`<div class="card sheet">${TH==3?`<div style="text-align:center;margin:2px 0 10px"><img src="${LOGO}" alt="Solski Team" style="height:60px"></div>`:''}<h3>${esc(S.cfg.name)}. Dzień ${d}, sektor ${s}.</h3><div class="w"><table class="st"><tr><th style="width:20%;text-align:center">Nr stanowiska</th><th>Zawodnik</th><th style="width:45%">Waga (kg)</th></tr>${sheetRows(d,s).map(r=>`<tr><td class="num" style="text-align:center">${r[0]}</td><td>${esc(r[2])}</td><td class="wg"></td></tr>`).join('')}</table></div></div>`).join('')};
+${miss?`<div class="err">Losowanie dnia ${d} jest niepełne (zawodników bez stanowiska: ${miss}). Uzupełnij je przed drukiem.</div>`:''}`+SECS().map(s=>`<div class="card sheet">${TH==3?`<div style="text-align:center;margin:2px 0 10px"><img src="${LOGO}" alt="Solski Team" style="height:60px"></div>`:''}<h3>${esc(S.cfg.name)}. Dzień ${d}, sektor ${SN(s)}.</h3><div class="w"><table class="st"><tr><th style="width:20%;text-align:center">Nr stanowiska</th><th>Zawodnik</th><th style="width:45%">Waga (kg)</th></tr>${sheetRows(d,s).map(r=>`<tr><td class="num" style="text-align:center">${r[0]}</td><td>${esc(r[2])}</td><td class="wg"></td></tr>`).join('')}</table></div></div>`).join('')};
 async function sheetsPDF(d){try{
   await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','jspdf');
   const W=1240,H=1754,M=60,rh=92,F="'Lato','Azo Sans',Arial,sans-serif",hs=['Nr stanowiska','Zawodnik','Waga (kg)'],cw=[230,420,0];
@@ -349,46 +352,51 @@ async function sheetsPDF(d){try{
   pages.forEach((pg,idx)=>{
     x.fillStyle='#fff';x.fillRect(0,0,W,H);x.textBaseline='middle';
     x.fillStyle='#1f3664';if(li){const lh=105,lw=lh*li.width/li.height;x.drawImage(li,(W-lw)/2,M-10,lw,lh)}x.fillStyle='#1f3664';x.font='300 44px '+F;x.fillText(S.cfg.name+'.',M,M+26+oy,W-2*M);x.fillStyle='#009fe3';x.fillRect(M,M+58+oy,60,6);
-    x.fillStyle='#1f3664';x.font='700 40px '+F;x.fillText('Dzień '+pg.dd+' — sektor '+pg.s+'.',M,M+110+oy);
+    x.fillStyle='#1f3664';x.font='700 40px '+F;x.fillText('Dzień '+pg.dd+' — sektor '+SN(pg.s)+'.',M,M+110+oy);
     let y=top,cx=M;x.fillStyle='#1f3664';x.fillRect(M,y,W-2*M,54);x.fillStyle='#fff';x.font='700 26px '+F;hs.forEach((h,i)=>{if(i===0){x.textAlign='center';x.fillText(h,cx+cw[i]/2,y+27,cw[i]-20);x.textAlign='left'}else x.fillText(h,cx+14,y+27,cw[i]-20);cx+=cw[i]});
     y+=54;x.strokeStyle='#7f93b3';x.lineWidth=2;
     pg.rows.forEach(r=>{cx=M;cw.forEach(w=>{x.strokeRect(cx,y,w,rh);cx+=w});
       x.fillStyle='#1f3664';x.font='700 38px '+F;x.textAlign='center';x.fillText(String(r[0]),M+cw[0]/2,y+rh/2);x.textAlign='left';
       x.fillStyle='#000';x.font='400 30px '+F;x.fillText(r[2],M+cw[0]+14,y+rh/2,cw[1]-28);
       x.fillStyle='#b5bfcd';x.font='400 34px '+F;x.textAlign='right';x.fillText('kg',W-M-18,y+rh-26);x.textAlign='left';y+=rh});
-    x.fillStyle='#5b6b85';x.font='400 20px '+F;x.fillText(S.cfg.name+' · dzień '+pg.dd+' · sektor '+pg.s+(pg.of>1?' · strona '+pg.n+'/'+pg.of:''),M,H-M+10);
+    x.fillStyle='#5b6b85';x.font='400 20px '+F;x.fillText(S.cfg.name+' · dzień '+pg.dd+' · sektor '+SN(pg.s)+(pg.of>1?' · strona '+pg.n+'/'+pg.of:''),M,H-M+10);
     if(idx)doc.addPage();doc.addImage(cv.toDataURL('image/jpeg',.92),'JPEG',0,0,210,297)});
   saveFile('karty-wynikow'+(d?'-dzien-'+d:'')+'.pdf',doc.output('arraybuffer'))
 }catch(e){say('Nie udało się utworzyć pliku: '+((e&&e.message)||e))}}
 // ---------- pakiety ----------
 const PKL=()=>S.pkl||[];
-const pkNorm=v=>String(v||'').toUpperCase().replace(/[^A-Z]/g,'');
-function pkErr(c){const D=S.cfg.D,sec=SECS();if(!c)return'pusty';if(c.length!==D)return'potrzeba '+D+' '+pl(D,'litery','liter','liter')+' (po jednej na dzień)';
-  const z=[...c].find(x=>!sec.includes(x));if(z)return'nie ma sektora '+z;if(new Set(c).size!==c.length)return'sektor powtarza się';return''}
+function pkNorm(v){v=String(v||'').trim().toUpperCase();if(!v)return'';const t=v.split(/[\s\-–—\/.,;|_]+/).filter(Boolean),rom=S.cfg.sn==='rom';
+  if(t.length===1&&!rom&&/^[A-Z]+$/.test(t[0]))return t[0];
+  return t.map(x=>{if(rom&&ROM.includes(x))return SL(ROM.indexOf(x));if(/^\d+$/.test(x)&&+x>=1&&+x<=26)return SL(+x-1);if(/^[A-Z]+$/.test(x))return x;return'?'}).join('')}
+function pkErr(c,i){const D=S.cfg.D,sec=SECS();if(!c)return'pusty';if(c.length!==D)return'potrzeba '+D+' '+pl(D,'litery','liter','liter')+' (po jednej na dzień)';
+  const z=[...c].find(x=>!sec.includes(x));if(z)return z==='?'?'nieznane oznaczenie sektora':'nie ma sektora '+SN(z);if(new Set(c).size!==c.length)return'sektor powtarza się';if(i!=null){const L=PKL(),ear=[];L.forEach((x,k)=>{if(k<i&&x===c)ear.push(k)});if(ear.length&&ear.length>=pkAllow(L.length))return'taki sam jak pakiet nr '+(ear[0]+1)}return''}
+const pkPerm=(n,r)=>{let v=1;for(let i=0;i<r;i++)v*=n-i;return v},pkAllow=N=>Math.max(1,Math.ceil(N/pkPerm(S.cfg.K,S.cfg.D)));
+function pkCap(list){const per=S.cfg.per,out=[];for(let d=0;d<S.cfg.D;d++){const n={};list.forEach(c=>{if(c&&c[d])n[c[d]]=(n[c[d]]||0)+1});out.push(n)}return out}
 function pkFix(){const n=PKL().length;for(const k in S.pk)if(S.pk[k]>n)delete S.pk[k]}
 function pkStore(){try{localStorage.setItem(CK(IX.cur),JSON.stringify(S))}catch(e){}}
-R.pkg=()=>{const L=PKL(),bad=L.filter(c=>pkErr(c)).length,sec=SECS();
-  return `<h2>Pakiety z sektorami</h2><p class="mut">Pakiet to sektory na kolejne dni: ${S.cfg.D} ${pl(S.cfg.D,'litera','litery','liter')} z zakresu ${sec[0]}–${sec[sec.length-1]}, np. <b>${sec.slice(0,S.cfg.D).join('')}</b> = dzień 1 sektor ${sec[0]}${S.cfg.D>1?', dzień 2 sektor '+sec[1]:''}.</p>
-${L.length?pb('pkg'):''}<div class="row np"><button onclick="pkAdd()">+ Dodaj pakiet</button><button class="sec" onclick="pkf.click()">📂 Importuj plik (Excel, CSV, TXT)</button><input id="pkf" type="file" accept=".xlsx,.xls,.ods,.csv,.txt" hidden onchange="pkFile(this.files[0]);this.value=''"><button class="sec" onclick="ui.pkp=!ui.pkp;render()">📋 Wklej listę</button>${L.length?`<button class="sec" onclick="ask('Usunąć wszystkie pakiety? Wpisane numery pakietów przy zawodnikach też zostaną wyczyszczone.',()=>{S.pkl=[];S.pk={};save()})">Wyczyść</button>`:''}</div>
+R.pkg=()=>{const L=PKL(),bad=L.filter((c,i)=>pkErr(c,i)).length,sec=SECS(),cap=pkCap(L),over=cap.some(n=>SECS().some(x=>(n[x]||0)>S.cfg.per));
+  return `<h2>Pakiety z sektorami</h2><p class="mut">Pakiet to sektory na kolejne dni: ${S.cfg.D} ${pl(S.cfg.D,'sektor','sektory','sektorów')} z zakresu ${SN(sec[0])}–${SN(sec[sec.length-1])}, np. <b>${PKS(sec.slice(0,S.cfg.D).join(''))}</b> = dzień 1 sektor ${SN(sec[0])}${S.cfg.D>1?', dzień 2 sektor '+SN(sec[1]):''}.${S.cfg.sn==='rom'?' Sektory oddzielaj myślnikiem lub spacją, np. I-III.':''}</p>
+${L.length?pb('pkg'):''}<div class="row np"><button onclick="pkGen()">🎲 Generuj pakiety</button><button class="sec" onclick="pkAdd()">+ Dodaj pakiet</button><button class="sec" onclick="pkf.click()">📂 Importuj plik (Excel, CSV, TXT)</button><input id="pkf" type="file" accept=".xlsx,.xls,.ods,.csv,.txt" hidden onchange="pkFile(this.files[0]);this.value=''"><button class="sec" onclick="ui.pkp=!ui.pkp;render()">📋 Wklej listę</button>${L.length?`<button class="sec" onclick="ask('Usunąć wszystkie pakiety? Wpisane numery pakietów przy zawodnikach też zostaną wyczyszczone.',()=>{S.pkl=[];S.pk={};save()})">Wyczyść</button>`:''}</div>
 ${ui.pkp?`<div class="card np" style="max-width:520px"><label>Wklej pakiety — jeden w wierszu, np. <b>AC</b> albo <b>1;AC</b> (prosto z Excela też działa)</label><textarea id="pkt" rows="8" style="width:100%;box-sizing:border-box;font-family:inherit"></textarea><div class="row"><button onclick="pkImport(document.getElementById('pkt').value)">Wczytaj</button><button class="sec" onclick="ui.pkp=false;render()">Anuluj</button></div></div>`:''}
 <p class="mut">Pakietów: <b>${L.length}</b>${bad?` · <span style="color:#d64545">do poprawy: <b>${bad}</b></span>`:''}${L.length&&L.length<S.players.length?` · <span style="color:#d64545">mniej pakietów niż zawodników (${S.players.length})</span>`:''}</p>
-${L.length?`<div class="card" style="max-width:460px"><table class="ctr"><tr><th>Nr pakietu</th><th>Pakiet</th><th class="np"></th></tr>${L.map((c,i)=>{const e=pkErr(c);return`<tr><td class="pl">${i+1}</td><td><input value="${esc(c)}" maxlength="12" style="width:110px;text-align:center;font-size:1.2rem;font-weight:700;text-transform:uppercase${e?';border-color:#d64545':''}" oninput="pkEd(this,${i})" onchange="save()"><div id="pke${i}" style="color:#d64545;font-size:.8rem">${esc(e)}</div></td><td class="np"><button class="sec" title="Usuń pakiet" onclick="pkDel(${i})">✕</button></td></tr>`}).join('')}</table></div>`:'<div class="card mut">Brak pakietów. Dodaj je ręcznie, zaimportuj plik albo wklej listę.</div>'}`};
+${L.length?`<div class="card" style="max-width:460px"><b>Ile pakietów wskazuje każdy sektor</b> <span class="mut">(stanowisk w sektorze: ${S.cfg.per})</span><table class="ctr"><tr><th></th>${sec.map(x=>`<th>${SN(x)}</th>`).join('')}</tr>${cap.map((n,d)=>`<tr><td><b>Dzień ${d+1}</b></td>${sec.map(x=>{const v=n[x]||0;return`<td style="${v>S.cfg.per?'color:#d64545;font-weight:700':''}">${v}</td>`}).join('')}</tr>`).join('')}</table>${over?`<div style="color:#d64545;font-size:.9rem">Na czerwono: więcej pakietów niż stanowisk w sektorze. Jeśli wylosuje się więcej takich pakietów, zawodnicy nie zmieszczą się w sektorze.</div>`:''}</div>${pkMoves(L)}`:''}
+${L.length?`<div class="card" style="max-width:460px"><table class="ctr"><tr><th>Nr pakietu</th><th>Pakiet</th><th class="np"></th></tr>${L.map((c,i)=>{const e=pkErr(c,i);return`<tr><td class="pl">${i+1}</td><td><input value="${esc(PKS(c))}" maxlength="60" style="width:${S.cfg.sn==='rom'?150:110}px;text-align:center;font-size:1.2rem;font-weight:700;text-transform:uppercase${e?';border-color:#d64545':''}" oninput="pkEd(this,${i})" onchange="save()"><div id="pke${i}" style="color:#d64545;font-size:.8rem">${esc(e)}</div></td><td class="np"><button class="sec" title="Usuń pakiet" onclick="pkDel(${i})">✕</button></td></tr>`}).join('')}</table></div>`:'<div class="card mut">Brak pakietów. Dodaj je ręcznie, zaimportuj plik albo wklej listę.</div>'}`};
 function pkAdd(){S.pkl=[...PKL(),''];save();setTimeout(()=>{const x=document.querySelectorAll('#app table input');x.length&&x[x.length-1].focus()},0)}
 function pkDel(i){const go=()=>{S.pkl.splice(i,1);for(const k in S.pk){if(S.pk[k]===i+1)delete S.pk[k];else if(S.pk[k]>i+1)S.pk[k]--}save()};
   Object.values(S.pk).includes(i+1)?ask('Pakiet '+(i+1)+' jest już przypisany zawodnikowi. Usunąć go mimo to?',go):go()}
-function pkEd(el,i){const c=pkNorm(el.value);S.pkl[i]=c;const e=pkErr(c);el.style.borderColor=e?mc('#d64545'):'';const m=document.getElementById('pke'+i);if(m)m.textContent=e;pkStore()}
+function pkEd(el,i){S.pkl[i]=pkNorm(el.value);const ins=document.querySelectorAll('#app table input');PKL().forEach((c,k)=>{const e=pkErr(c,k),m=document.getElementById('pke'+k);if(m)m.textContent=e;if(ins[k])ins[k].style.borderColor=e?mc('#d64545'):''});pkStore()}
 function pkParse(txt){const out=[],skip=[];let auto=0;const D=S.cfg.D;
   String(txt||'').split(/\r?\n/).forEach((ln,li)=>{if(!ln.trim())return;
     const t=ln.split(/[;,\t|]+|\s+/).map(x=>x.trim().replace(/^["']|["']$/g,'')).filter(Boolean);let nr=null;
     if(t.length>1&&/^\d+\.?$/.test(t[0]))nr=parseInt(t.shift());
-    const hdr=t.some(x=>/\d/.test(x)||/[^A-Za-z.\-\/]/.test(x)||(x.replace(/[^A-Za-z]/g,'').length>D&&/[a-z]/.test(x))),c=pkNorm(t.join(''));
+    const hdr=t.some(x=>/\d/.test(x)||/[^A-Za-z.\-–—\/]/.test(x)||(x.replace(/[^A-Za-z]/g,'').length>D&&/[a-z]/.test(x))),c=pkNorm(t.join(' '));
     if(!t.length||hdr||!c){skip.push(li+1);return}
     out.push({nr:nr??(1e6+auto++),c})});
   out.sort((a,b)=>a.nr-b.nr);return{list:out.map(x=>x.c),skip}}
 function pkImport(txt){const{list,skip}=pkParse(txt);
   if(!list.length)return say('Nie znaleziono żadnych pakietów. Każdy pakiet w osobnym wierszu, np. AC albo 1;AC.');
   const go=()=>{S.pkl=list;pkFix();ui.pkp=false;save();
-    const bad=list.filter(c=>pkErr(c)).length,msg=['Wczytano pakietów: '+list.length+'.'];
+    const bad=list.filter((c,i)=>pkErr(c,i)).length,msg=['Wczytano pakietów: '+list.length+'.'];
     if(bad)msg.push('Do poprawy: '+bad+' (zaznaczone na czerwono).');if(skip.length)msg.push('Pominięto wiersze: '+skip.slice(0,15).join(', ')+(skip.length>15?'…':'')+' (nagłówki lub niepoprawne dane).');
     say(msg.join(' '))};
   PKL().length?ask('Zastąpić obecne pakiety ('+PKL().length+') wczytaną listą ('+list.length+')?',go):go()}
@@ -396,8 +404,24 @@ async function pkFile(f){if(!f)return;try{
   if(/\.(xlsx|xls|ods)$/i.test(f.name)){await lib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX');
     const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});return pkImport(XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]],{FS:';',blankrows:false}))}
   pkImport(await f.text())}catch(e){say('Nie udało się wczytać pliku: '+((e&&e.message)||e))}}
-function pkLab(id){const n=S.pk[id];if(!n)return['',0];return S.players.some(p=>p.id!==id&&S.pk[p.id]===n)?['Pakiet '+n+' już wylosowany',1]:[PKL()[n-1]||'',0]}
-R.pkdraw=()=>!PKL().length?`<h2>Pakiety z sektorami — losowanie</h2><div class="card">Najpierw dodaj lub zaimportuj pakiety w zakładce <a href="#pkg">Pakiety z sektorami</a>.</div>`:`<h2>Pakiety z sektorami — losowanie</h2><p class="mut">Wpisz numer pakietu (1–${PKL().length}) przy zawodniku — wylosowany pakiet pokaże się obok. Wpisano: <b id="pkc"></b></p>
+function pkMoves(L){if(S.cfg.D<2||!L.length)return'';const sec=SECS();let h='';
+  for(let d=0;d<S.cfg.D-1;d++){const m={};L.forEach(c=>{if(c&&c.length>d+1){const k=c[d]+c[d+1];m[k]=(m[k]||0)+1}});const v=Object.values(m),mx=Math.max(0,...v);
+    h+=`<div style="margin-top:8px"><b>Dzień ${d+1} → dzień ${d+2}</b><table class="ctr" style="font-size:.9rem"><tr><th>z \\ do</th>${sec.map(x=>`<th>${SN(x)}</th>`).join('')}</tr>${sec.map(a=>`<tr><td><b>${SN(a)}</b></td>${sec.map(b=>{const n=m[a+b]||0;return`<td style="${a===b?'color:#b5bfcd':n&&n===mx&&mx>Math.min(...sec.flatMap(x=>sec.filter(y=>y!==x).map(y=>m[x+y]||0)))+1?'color:#d64545;font-weight:700':''}">${a===b?'—':n}</td>`}).join('')}</tr>`).join('')}</table></div>`}
+  return`<div class="card" style="max-width:460px"><b>Przejścia między sektorami</b> <span class="mut">(ilu zawodników przechodzi z sektora do sektora; im równiej, tym lepiej)</span>${h}</div>`}
+function pkGen(ok){const K=S.cfg.K,D=S.cfg.D,per=S.cfg.per;
+  if(D<2)return say('Pakiety są potrzebne tylko przy zawodach od 2 dni.');if(K<D)return say('Sektorów musi być co najmniej tyle, ile dni.');
+  if(!ok&&(PKL().length||Object.keys(S.pk).length))return ask('Wygenerować nowe pakiety ('+K*per+')? Obecna lista'+(Object.keys(S.pk).length?' i wpisane numery pakietów przy zawodnikach':'')+' zostaną zastąpione.',()=>pkGen(1));
+  const off=()=>shuf(rng(1,K-1)).slice(0,D-1),key=r=>r.join(','),
+    score=R=>{let sc=0;const dup={};R.forEach(r=>{const k=key(r);dup[k]=(dup[k]||0)+1});for(const k in dup)sc+=1e4*dup[k]*dup[k];
+      const o=R.map(r=>[0,...r]);for(let a=0;a<D;a++)for(let b=a+1;b<D;b++){const c={};o.forEach(r=>{const x=((r[b]-r[a])%K+K)%K;c[x]=(c[x]||0)+1});for(const x in c)sc+=(b===a+1?3:1)*c[x]*c[x]}return sc};
+  let best=null,bs=Infinity;
+  for(let t=0;t<6;t++){let R=rng(1,per).map(off),cs=score(R);
+    for(let it=0;it<1500;it++){const i=Math.random()*per|0,old=R[i];R[i]=off();const ns=score(R);if(ns<=cs)cs=ns;else R[i]=old}
+    if(cs<bs){bs=cs;best=R.map(r=>[...r])}}
+  const list=[];for(let s0=0;s0<K;s0++)best.forEach(r=>list.push([0,...r].map(x=>SL((s0+x)%K)).join('')));
+  S.pkl=shuf(list);S.pk={};save();say('Wygenerowano '+list.length+' pakietów: każdy sektor jest zajęty każdego dnia przez '+per+' '+pl(per,'zawodnika','zawodników','zawodników')+', a przejścia między sektorami są rozłożone możliwie równo.')}
+function pkLab(id){const n=S.pk[id];if(!n)return['',0];if(S.players.some(p=>p.id!==id&&S.pk[p.id]===n))return['Pakiet '+n+' już wylosowany',1];const c=PKL()[n-1]||'',e=pkErr(c);return e?[(PKS(c)||'Pakiet '+n)+' — błędny pakiet ('+e+')',1]:[PKS(c),0]}
+R.pkdraw=()=>!PKL().length?`<h2>Pakiety z sektorami — losowanie</h2><div class="card">Najpierw dodaj lub zaimportuj pakiety w zakładce <a href="#pkg">Pakiety z sektorami</a>.</div>`:`<h2>Pakiety z sektorami — losowanie</h2><p class="mut">Wpisz numer pakietu (1–${PKL().length}) przy zawodniku — wylosowany pakiet pokaże się obok. Wpisano: <b id="pkc"></b></p><div id="pkcap"></div>
 <div class="row np"><button id="pkb" onclick="expo('pkdraw','png')" disabled>PNG</button><button class="sec" onclick="randPk()">🎲 Losuj pakiety (test)</button><button class="sec" onclick="ask('Wyczyścić wszystkie numery pakietów?',()=>{S.pk={};save()})">Wyczyść</button></div>
 <div class="card w" style="max-width:520px"><table><tr><th>Zawodnik</th><th>Nr pakietu</th><th>Pakiet</th></tr>${[...S.players].sort((a,b)=>a.no-b.no).map(p=>{const[t,e]=pkLab(p.id);return`<tr><td>${p.no}. ${esc(p.name)}</td><td><input type="number" min="1" max="${PKL().length}" style="width:80px" value="${S.pk[p.id]??''}" oninput="pkIn(this,${p.id})"></td><td><b id="pk${p.id}" class="num" style="color:${e?'#d64545':'#009fe3'}">${esc(t)}</b></td></tr>`}).join('')}</table></div>`;
 function randPk(ok){if(!ok&&Object.keys(S.pk).length)return ask('Nadpisać wpisane numery pakietów losowymi?',()=>randPk(1));
@@ -405,8 +429,67 @@ function randPk(ok){if(!ok&&Object.keys(S.pk).length)return ask('Nadpisać wpisa
   const n=shuf(rng(1,PKL().length));S.pk={};S.players.forEach((p,i)=>S.pk[p.id]=n[i]);save()}
 function pkIn(el,id){const n=parseInt(el.value);if(n>=1&&n<=PKL().length)S.pk[id]=n;else delete S.pk[id];
   try{localStorage.setItem(CK(IX.cur),JSON.stringify(S))}catch(e){}el.style.borderColor=el.value&&!S.pk[id]?mc('#d64545'):'';pkRef()}
-function pkRef(){let c=0,bad=0;S.players.forEach(p=>{const[t,e]=pkLab(p.id),b=document.getElementById('pk'+p.id);if(b){b.textContent=t;b.style.color=mc(e?'#d64545':'#009fe3')}if(S.pk[p.id])c++;if(e)bad++});
+function pkRef(){let c=0,bad=0;const dl=S.players.map(p=>S.pk[p.id]?PKL()[S.pk[p.id]-1]:'').filter(Boolean),ce=[];pkCap(dl).forEach((n,d)=>SECS().forEach(x=>{if((n[x]||0)>S.cfg.per)ce.push('Dzień '+(d+1)+': sektor '+SN(x)+' ma '+n[x]+' zawodników, a tylko '+S.cfg.per+' stanowisk.')}));const ec=document.getElementById('pkcap');if(ec)ec.innerHTML=ce.map(x=>'<div class="err">'+esc(x)+'</div>').join('');bad+=ce.length;S.players.forEach(p=>{const[t,e]=pkLab(p.id),b=document.getElementById('pk'+p.id);if(b){b.textContent=t;b.style.color=mc(e?'#d64545':'#009fe3')}if(S.pk[p.id])c++;if(e)bad++});
   const b=document.getElementById('pkb'),i=document.getElementById('pkc');if(b)b.disabled=!(S.players.length&&c===S.players.length&&!bad);if(i)i.textContent=c+'/'+S.players.length}
+// ---------- instrukcja i regulamin ----------
+const HS='<style>.doc{max-width:860px;line-height:1.55}.doc h3{margin:1.1rem 0 .4rem}.doc ol,.doc ul{margin:.3rem 0 .6rem 1.2rem;padding:0}.doc li{margin:.25rem 0}.doc td,.doc th{text-align:left;vertical-align:top}.doc .blank{border-bottom:1px dotted currentColor;padding:0 .2rem;font-weight:700}@media print{.doc{max-width:none}.doc h3{break-after:avoid}}</style>';
+R.help=()=>`${HS}<h2>Instrukcja aplikacji</h2><div class="row np"><button class="sec" onclick="window.print()">Drukuj / zapisz jako PDF</button></div><div class="card doc">
+<p>Zawody Feeder prowadzi zawody wędkarskie od listy zawodników do klasyfikacji końcowej: losuje stanowiska, liczy punkty sektorowe i drukuje karty. Działa w przeglądarce na komputerze i telefonie.</p>
+<ul><li><b>Gdzie są dane:</b> w pamięci przeglądarki na urządzeniu, na którym je wpisano. Inne urządzenie, inna przeglądarka lub tryb prywatny nie widzą tych danych.</li><li><b>Internet:</b> potrzebny do otwarcia strony i do eksportu PDF oraz Excel. Wpisywanie wyników działa bez zasięgu, jeśli strona była już otwarta.</li><li><b>Kilka zawodów:</b> można prowadzić wiele zawodów naraz i przełączać się między nimi w zakładce Zawody.</li></ul>
+<h3>Przebieg pracy krok po kroku</h3><ol>
+<li><b>Załóż zawody</b> (Zawody → „+ Nowe zawody”): nazwa, liczba sektorów, osób w sektorze i dni.</li>
+<li><b>Dodaj zawodników</b> (Zawodnicy): numer, imię i nazwisko, klub.</li>
+<li><b>Przygotuj pakiety</b> (tylko zawody od 2 dni): kliknij „Generuj pakiety” albo wpisz lub zaimportuj własną listę.</li>
+<li><b>Rozlosuj pakiety</b> (Pakiety z sektorami losowanie): przy każdym zawodniku wpisz numer wylosowanego pakietu.</li>
+<li><b>Losowanie stanowisk</b> (Losowanie): dla każdego dnia wpisz numery stanowisk albo użyj „Losuj automatycznie”.</li>
+<li><b>Wydrukuj karty</b> (Karty): osobna karta dla każdego sektora i dnia.</li>
+<li><b>Wpisz wyniki</b> (Wyniki D1, D2…): wagę każdego zawodnika po ważeniu.</li>
+<li><b>Sprawdź rankingi</b> (Ranking dnia, Sektory, Klasyfikacja) i wyeksportuj je do PDF, PNG lub Excela.</li>
+<li><b>Zrób kopię danych</b> (Admin → „Eksportuj kopię danych”) po każdym dniu zawodów.</li></ol>
+<h3>Zakładki</h3><table><tr><th>Zakładka</th><th>Do czego służy</th></tr>${[
+['Start','Podsumowanie zawodów i skróty do wszystkich zakładek.'],
+['Zawody','Lista zawodów: nowe zawody, otwieranie, zmiana nazwy, usuwanie.'],
+['Ustawienia','Nazwa, liczba sektorów (1–26), osób w sektorze (1–50), dni (1–6) i oznaczenie sektorów: A, B, C albo I, II, III. Zmiana liczb usuwa losowanie i wyniki, zawodnicy zostają.'],
+['Zawodnicy','Dodawanie, edycja i usuwanie zawodników. „Dodaj losowych zawodników” wstawia testowe nazwiska. Kolejność A–Z albo losowa.'],
+['Pakiety z sektorami','Tylko przy zawodach od 2 dni. Każdy pakiet to sektory na kolejne dni, np. AC = dzień 1 sektor A, dzień 2 sektor C. „Generuj pakiety” sam układa komplet: każdy sektor jest zajęty każdego dnia przez tylu zawodników, ile ma stanowisk, a przejścia między sektorami są rozłożone możliwie równo (tabela „Przejścia między sektorami”). Można też wpisywać ręcznie, importować z Excela, CSV lub TXT albo wkleić listę. Błędne pakiety są zaznaczone na czerwono.'],
+['Pakiety z sektorami losowanie','Przy każdym zawodniku wpisujesz numer wylosowanego pakietu, obok pokazuje się pakiet. PNG odblokowuje się, gdy wszyscy mają różne pakiety.'],
+['Losowanie','Numer stanowiska dla każdego zawodnika i dnia; sektor uzupełnia się sam. Gdy wszyscy mają wylosowane pakiety, „Losuj automatycznie” ustawia sektory według pakietów. Aplikacja ostrzega o zajętym stanowisku i o tym samym sektorze dwa dni z rzędu.'],
+['Karty','Karty wyników do druku lub PDF, osobno dla każdego sektora i dnia.'],
+['Wyniki D1, D2…','Dotknij zawodnika i wpisz wagę w gramach (43730) lub kilogramach (43,730). Można też wpisać liczbę ryb, największą rybę, „Brak ryby = 0 g” albo „Nieukończony”.'],
+['Ranking D1, D2…','Kolejność danego dnia według punktów sektorowych, potem wagi.'],
+['Klasyfikacja','Wynik końcowy: punkty i waga z każdego dnia, suma punktów, łączna waga.'],
+['Sektory','Wyniki w każdym sektorze dla wybranego dnia z sumą wagi.'],
+['Admin','Wygląd (Wersja 1, 2, 3), zasada remisów w sektorze, kopia danych, reset wyników, ręczne rozstrzygnięcie remisu.'],
+['Analiza','Statystyki i wykresy ze wszystkich wyników, eksport do PNG.'],
+['Regulamin','Regulamin zawodów z danymi do uzupełnienia, gotowy do druku.']].map(([a,b])=>`<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</table>
+<h3>Jak aplikacja liczy punkty</h3><p>Wygrywa zawodnik z najmniejszą sumą punktów sektorowych ze wszystkich dni.</p><ul>
+<li><b>Punkty dnia:</b> miejsce w sektorze = liczba punktów (1. miejsce = 1 pkt). Decyduje waga złowionych ryb.</li>
+<li><b>Ta sama waga w sektorze:</b> domyślnie miejsce dzielone (równe punkty). W Admin można zmienić na: liczba ryb, największa ryba albo losowanie.</li>
+<li><b>0 kg:</b> liczba zawodników w sektorze + 1 punkt (np. 6 pkt w sektorze 5-osobowym).</li>
+<li><b>Nieukończony:</b> brak punktów za ten dzień. Zawodnik bez kompletu wyników trafia na koniec klasyfikacji, bez miejsca.</li>
+<li><b>Klasyfikacja końcowa:</b> suma punktów; przy remisie wyższa łączna waga, potem wyższy najlepszy wynik dzienny, a na końcu ręczne rozstrzygnięcie w Admin.</li></ul>
+<h3>Kopia danych i najczęstsze problemy</h3><p>Po każdym dniu zawodów zrób kopię danych, bo wyczyszczenie przeglądarki kasuje wszystko.</p><table><tr><th>Sytuacja</th><th>Co zrobić</th></tr>${[
+['Przeniesienie zawodów na inne urządzenie','Admin → „Eksportuj kopię danych”, prześlij plik .json, na drugim urządzeniu Admin → „Importuj kopię danych”.'],
+['Nie widać zakładek pakietów','Zawody trwają 1 dzień. W Ustawieniach ustaw co najmniej 2 dni.'],
+['Pakiet zaznaczony na czerwono','Sektorów musi być tyle, ile dni, tylko istniejące sektory i bez powtórzeń. Ten sam pakiet może wystąpić kilka razy tylko wtedy, gdy różnych pakietów jest za mało dla wszystkich zawodników (np. 5 sektorów × 5 osób).'],['Czerwona liczba w tabeli sektorów','Więcej pakietów wskazuje ten sektor niż jest w nim stanowisk. Przy losowaniu pakietów aplikacja zablokuje PNG, jeśli zawodnicy nie zmieszczą się w sektorze.'],
+['Losowanie pokazuje błędy','Stanowisko poza sektorem, zajęte dwa razy albo ten sam sektor dwa dni z rzędu. Popraw wskazane numery.'],
+['Zawodnik bez miejsca w klasyfikacji','Brakuje mu wyniku z któregoś dnia albo ma „Nieukończony”.'],
+['PDF lub Excel się nie zapisuje','Potrzebny internet do pobrania modułu eksportu. Sprawdź połączenie i spróbuj ponownie.'],
+['Chcę przetestować aplikację','Admin → „Wczytaj dane testowe” w osobnych, testowych zawodach.']].map(([a,b])=>`<tr><td><b>${a}</b></td><td>${b}</td></tr>`).join('')}</table></div>`;
+const RF=[['org','Organizator'],['kontakt','Kontakt (telefon, e-mail)'],['daty','Termin zawodów'],['lowisko','Łowisko (nazwa i adres)'],['zgl','Zgłoszenia (kto, do kiedy)'],['wpis','Wpisowe i co obejmuje'],['zwrot','Zwrot wpisowego do (data)'],['zbiorka','Zbiórka i odprawa (godz.)'],['start','Start łowienia (godz.)'],['koniec','Koniec łowienia (godz.)'],['zaneta','Limit zanęty i przynęt na turę'],['zakazy','Zakazane przynęty i zanęty'],['siatka','Minimalna długość siatki (m)'],['nagrody','Nagrody'],['sedzia','Sędzia główny'],['protest','Protest: czas i kaucja']];
+const rv=k=>{const v=(S.reg||{})[k];return v&&String(v).trim()?esc(v):'<span class="blank">……………</span>'};
+const TIE={shared:'miejsce dzielone, obaj zawodnicy dostają równą liczbę punktów',count:'wyższe miejsce zajmuje zawodnik z większą liczbą ryb',biggest:'wyższe miejsce zajmuje zawodnik z większą największą rybą',random:'o kolejności decyduje losowanie'};
+R.reg=()=>{const c=S.cfg,meth=S.reg&&S.reg.metody?esc(S.reg.metody):'Method Feeder, Bomb Feeder, Pellet Waggler i Slow Sink';
+  return `${HS}<h2>Regulamin zawodów</h2><div class="row np"><button class="sec" onclick="window.print()">Drukuj / zapisz jako PDF</button><button class="sec" onclick="ui.regE=!ui.regE;render()">${ui.regE?'Ukryj pola':'✏️ Uzupełnij dane'}</button></div>
+${ui.regE?`<div class="card np" style="max-width:860px"><p class="mut">Nazwa, liczba sektorów, stanowisk, dni i zasada remisów są brane z Ustawień i Admin. Puste pola drukują się jako kropki do wpisania ręcznie.</p><div class="row" style="align-items:flex-start">${[...RF,['metody','Dozwolone metody']].map(([k,t])=>`<div style="flex:1 1 240px"><label>${t}</label><input style="width:100%;box-sizing:border-box" value="${esc((S.reg||{})[k]||'')}" onchange="S.reg['${k}']=this.value.trim();save()"></div>`).join('')}</div></div>`:''}
+<div class="card doc"><h3 style="text-align:center;font-size:1.4rem">Regulamin zawodów „${esc(c.name)}”</h3>
+<h3>§1. Postanowienia ogólne</h3><ol><li>Zawody noszą nazwę <b>${esc(c.name)}</b> i są rozgrywane metodą feederową.</li><li>Organizatorem jest ${rv('org')}, kontakt: ${rv('kontakt')}.</li><li>Zawody odbywają się w terminie ${rv('daty')} na łowisku ${rv('lowisko')}.</li><li>Zawody trwają <b>${c.D}</b> ${pl(c.D,'dzień','dni','dni')}, po jednej turze dziennie.</li><li>Wyniki, losowanie i klasyfikacja są prowadzone w aplikacji Zawody Feeder i publikowane po każdej turze.</li><li>Udział w zawodach oznacza akceptację regulaminu oraz regulaminu łowiska.</li></ol>
+<h3>§2. Uczestnicy i zgłoszenia</h3><ol><li>W zawodach startuje maksymalnie <b>${MAX}</b> zawodników. Decyduje kolejność zgłoszeń i wpłat.</li><li>Zgłoszenia: ${rv('zgl')}.</li><li>Wpisowe: ${rv('wpis')}.</li><li>Rezygnacja do ${rv('zwrot')}: zwrot wpisowego. Później wpisowe nie podlega zwrotowi.</li><li>Osoby niepełnoletnie startują za pisemną zgodą i pod opieką rodzica lub opiekuna.</li><li>Każdy zawodnik musi mieć ważne uprawnienia do wędkowania na łowisku, jeśli są wymagane.</li></ol>
+<h3>§3. Sektory, stanowiska i losowanie</h3><ol><li>Łowisko jest podzielone na <b>${c.K}</b> ${pl(c.K,'sektor','sektory','sektorów')} po <b>${c.per}</b> ${pl(c.per,'stanowisko','stanowiska','stanowisk')}: ${SECS().map(s=>`sektor ${SN(s)} – stanowiska ${stationsFor(s)[0]}–${stationsFor(s).slice(-1)[0]}`).join(', ')}.</li>${c.D>1&&c.K>1?`<li>Każdy zawodnik łowi każdego dnia w innym sektorze.</li><li>Sektory na kolejne dni wyznacza pakiet, losowany podczas odprawy. Pakiet to ciąg sektorów, np. ${PKS(SECS().slice(0,c.D).join(''))} = dzień 1 sektor ${SN(SL(0))}, dzień 2 sektor ${SN(SL(1))}. Każdy pakiet może być wylosowany tylko raz.</li>`:''}<li>Numer stanowiska w sektorze jest losowany przed każdą turą.</li><li>Zamiana stanowisk${c.D>1?' lub pakietów':''} między zawodnikami jest zabroniona.</li><li>Losowanie jest jawne. Jego wyniki ogłasza organizator na odprawie.</li></ol>
+<h3>§4. Harmonogram tury</h3><table><tr><th>Godzina</th><th>Etap</th></tr><tr><td>${rv('zbiorka')}</td><td>Zbiórka, odprawa i losowanie</td></tr><tr><td></td><td>Wejście na stanowiska i przygotowanie sprzętu, kontrola zanęty</td></tr><tr><td></td><td>Zanęcanie wstępne, 5 minut przed startem</td></tr><tr><td>${rv('start')}</td><td>Start łowienia</td></tr><tr><td></td><td>Sygnał 5 minut do końca</td></tr><tr><td>${rv('koniec')}</td><td>Koniec łowienia, ważenie ryb na stanowiskach</td></tr></table><p>Ryba zacięta przed końcowym sygnałem może być holowana jeszcze 15 minut. Ryba wyholowana później nie jest zaliczana.</p>
+<h3>§5. Metody, sprzęt, przynęty i zanęty</h3><ol><li>Dozwolone metody: ${meth}.</li><li>Zawodnik łowi na jedną wędkę z jednym haczykiem. Zapasowe zestawy mogą leżeć przygotowane na stanowisku.</li><li>Dozwolone są wyłącznie haczyki bezzadziorowe lub z zagniecionym zadziorem.</li><li>Limit zanęty i przynęt na turę: ${rv('zaneta')}.</li><li>Zakazane: ${rv('zakazy')}.</li><li>Obowiązkowe wyposażenie: siatka o długości min. ${rv('siatka')} m, podbierak, mata do odhaczania.</li><li>Zanęcać można wyłącznie w obrębie własnego stanowiska.</li></ol>
+<h3>§6. Ważenie, punktacja i klasyfikacja</h3><ol><li>Ryby są ważone na stanowisku w obecności zawodnika i sędziego. Zawodnik podpisuje wynik na karcie.</li><li>Liczy się łączna waga wszystkich ryb, bez względu na gatunek i rozmiar. Po ważeniu ryby wracają do wody.</li><li>Punkty dnia: miejsce w sektorze według wagi, 1. miejsce = 1 punkt.</li><li>Równa waga w sektorze: ${TIE[S.tie]||TIE.shared}.</li><li>Zawodnik bez ryby (0 kg): liczba zawodników w sektorze + 1 punkt.</li><li>Zawodnik, który nie ukończył tury, nie jest klasyfikowany w klasyfikacji końcowej.</li><li>${c.D>1?'Klasyfikacja końcowa: suma punktów ze wszystkich dni. Przy równej sumie decyduje kolejno: wyższa łączna waga, wyższy najlepszy wynik dzienny, decyzja sędziego głównego.':'Klasyfikacja końcowa: punkty sektorowe. Przy równej liczbie punktów decyduje wyższa waga, a potem decyzja sędziego głównego.'}</li><li>Nagrody: ${rv('nagrody')}.</li></ol>
+<h3>§7. Zachowanie, kary, protesty i postanowienia końcowe</h3><ol><li>Zawodnik dba o czystość stanowiska, dobro ryb i bezpieczeństwo innych. Picie alkoholu podczas tury jest zabronione.</li><li>W czasie tury zawodnik nie opuszcza stanowiska bez zgody sędziego i nie korzysta z pomocy innych osób przy łowieniu.</li><li>Za naruszenie regulaminu sędzia może udzielić ostrzeżenia, odjąć część wyniku albo zdyskwalifikować zawodnika.</li><li>Protest składa się sędziemu głównemu na piśmie: ${rv('protest')}. Kaucja wraca, jeśli protest zostanie uznany.</li><li>Sędzia główny: ${rv('sedzia')}. Jego decyzje są ostateczne.</li><li>Przy złej pogodzie organizator może skrócić, przerwać lub przenieść turę.</li><li>Organizator nie odpowiada za szkody i wypadki uczestników. Każdy startuje na własną odpowiedzialność.</li><li>Uczestnicy zgadzają się na publikację imienia, nazwiska, wyników i zdjęć z zawodów.</li><li>W sprawach nieujętych w regulaminie decyduje organizator.</li></ol></div>`};
 // ---------- analiza ----------
 const kgs=g=>(g/1000).toFixed(3).replace('.',',')+' kg',k1=v=>(v/1000).toFixed(1).replace('.',',');
 function anSVG(){const C=compute(),Ds=DAYS(),E=[];
@@ -432,7 +515,7 @@ function anSVG(){const C=compute(),Ds=DAYS(),E=[];
   F.push(['Udział 3 najcięższych wyników',(sum([...gs].sort((a,b)=>b-a).slice(0,3))/Math.max(1,tot)*100).toFixed(1).replace('.',',')+'% całości']);
   const stM={};E.forEach(e=>{if(e.st)(stM[e.st]=stM[e.st]||[]).push(e.g)});const sa=Object.entries(stM).map(([s,a])=>[+s,sum(a)/a.length]).sort((a,b)=>b[1]-a[1]);
   if(sa.length>1){F.push(['Najlepsze stanowisko (średnio)','nr '+sa[0][0]+' · '+kgs(sa[0][1])]);F.push(['Najsłabsze stanowisko (średnio)','nr '+sa[sa.length-1][0]+' · '+kgs(sa[sa.length-1][1])])}
-  for(const d of Ds){const t=SECS().map(s=>[s,sum(byD(d).filter(e=>e.s===s).map(e=>e.g))]).sort((a,b)=>b[1]-a[1])[0];if(t)F.push(['Najlepszy sektor — dzień '+d,'Sektor '+t[0]+' · '+kgs(t[1])])}
+  for(const d of Ds){const t=SECS().map(s=>[s,sum(byD(d).filter(e=>e.s===s).map(e=>e.g))]).sort((a,b)=>b[1]-a[1])[0];if(t)F.push(['Najlepszy sektor — dzień '+d,'Sektor '+SN(t[0])+' · '+kgs(t[1])])}
   y+=80;
   F.forEach((f,i)=>{if(i%2==0)o+=`<rect x="30" y="${y-30}" width="${W-60}" height="76" fill="#f3f6fa"/>`;o+=T(46,y-4,f[0],21,'#5b6b85')+T(46,y+30,f[1],28,'#1f3664','start',700);y+=76});
   y+=10;
@@ -440,7 +523,7 @@ function anSVG(){const C=compute(),Ds=DAYS(),E=[];
     [0,.5,1].forEach(f=>{const yy=y+h-h*f;o+=`<line x1="${x0}" x2="${W-40}" y1="${yy}" y2="${yy}" stroke="#dbe3ee"/>`+T(x0-8,yy+6,fm(mx*f),18,'#5b6b85','end')});
     gr.forEach((g,i)=>{const cx=x0+gw*(i+.5);g.v.forEach((v,j)=>{const bh=h*v/mx,bx=cx-bw*m/2+j*bw;o+=`<rect x="${bx}" y="${y+h-bh}" width="${bw-3}" height="${bh}" fill="${cols[j]}"/>`;if(N<=25&&v>0)o+=T(bx+(bw-3)/2,y+h-bh-8,fm(v),N<=8?17:N<=14?15:13,'#1f3664','middle',700)});o+=T(cx,y+h+28,g.l,N>12?15:21,'#1f3664','middle')});
     y+=h+60;if(leg){leg.forEach((l,j)=>{o+=`<rect x="${70+j*160}" y="${y-16}" width="22" height="22" fill="${cols[j]}"/>`+T(100+j*160,y+2,l,20,'#1f3664')});y+=40}};
-  H('Waga w sektorach (kg)');VB(SECS().map(s=>({l:'Sektor '+s,v:Ds.map(d=>sum(byD(d).filter(e=>e.s===s).map(e=>e.g)))})),COL,Ds.map(d=>'Dzień '+d));
+  H('Waga w sektorach (kg)');VB(SECS().map(s=>({l:'Sektor '+SN(s),v:Ds.map(d=>sum(byD(d).filter(e=>e.s===s).map(e=>e.g)))})),COL,Ds.map(d=>'Dzień '+d));
   H('Waga złowionych ryb przez zawodnika (kg)');const R2=S.players.map(p=>({p,v:Ds.map(d=>C.D[d][p.id].g||0)})).filter(r=>sum(r.v)>0).sort((a,b)=>sum(b.v)-sum(a.v)),mx=Math.max(1,...R2.map(r=>sum(r.v)));
   R2.forEach(r=>{o+=T(300,y+22,nm(r.p),21,'#1f3664','end');let x=310;r.v.forEach((v,j)=>{const bw=520*v/mx;o+=`<rect x="${x}" y="${y}" width="${bw}" height="28" fill="${COL[j]}"/>`;x+=bw});o+=T(x+8,y+22,k1(sum(r.v)),19,'#1f3664','start',700);y+=36});
   y+=20;Ds.forEach((d,j)=>{o+=`<rect x="${70+j*160}" y="${y-16}" width="22" height="22" fill="${COL[j]}"/>`+T(100+j*160,y+2,'Dzień '+d,20,'#1f3664')});y+=30;
@@ -480,7 +563,7 @@ function say(m){ui.dlg={m};render()}
 function dlgOk(){const f=ui.dlg&&ui.dlg.ok;ui.dlg=null;render();f&&f()}
 function dlgModal(){const d=ui.dlg;return `<div class="modal" style="z-index:20"><div class="card"><p style="font-weight:700">${esc(d.m)}</p><div class="row">${d.ok?'<button class="red" onclick="dlgOk()">Potwierdź</button><button class="sec" onclick="ui.dlg=null;render()">Anuluj</button>':'<button onclick="ui.dlg=null;render()">OK</button>'}</div></div></div>`}
 function editModal(){const{d,id}=ui.edit,p=P(id),o=S.draw[d][id],r=S.res[d][id]||{};
-  return `<div class="modal" onclick="if(event.target===this){ui.edit=null;render()}"><div class="card"><b>${esc(p.name)}</b><div class="mut">Dzień ${d} · Sektor ${o.s} · Stanowisko ${o.st}</div>
+  return `<div class="modal" onclick="if(event.target===this){ui.edit=null;render()}"><div class="card"><b>${esc(p.name)}</b><div class="mut">Dzień ${d} · Sektor ${SN(o.s)} · Stanowisko ${o.st}</div>
 <label>Waga (np. 43730 g lub 43,730 kg)</label><input id="wi" inputmode="decimal" value="${r.g!=null?r.g:''}" oninput="document.getElementById('pv').textContent=(v=>v===null?'':isNaN(v)?'niepoprawna wartość':v<0?'ujemna waga':(v/1000).toFixed(3).replace('.',',')+' kg = '+v+' g')(parseW(this.value))">
 <div id="pv" class="ok"></div><div class="row"><div style="flex:1"><label>Liczba ryb</label><input id="ni" type="number" value="${r.n??''}"></div><div style="flex:1"><label>Największa (g)</label><input id="bi" value="${r.b??''}"></div></div>
 <div class="row"><button onclick="saveRes('ok')">Zapisz</button><button class="sec" onclick="saveRes('zero')">Brak ryby = 0 g</button></div>
