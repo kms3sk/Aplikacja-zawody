@@ -37,9 +37,9 @@ h3{margin:.1rem 0 .7rem;font-size:1.15rem;font-weight:700;color:var(--ink)}
 </style></head><body>
 <nav id="nav"></nav><main id="app"></main>
 <script>
-var MAX=20;const KEY='zawody_feeder_v1',IDX='zawody_index_v1',CK=id=>'zawody_c_'+id,CFGD={name:'Zawody',K:2,per:10,D:2};
-function norm(x){x.cfg=x.cfg||{...CFGD};x.draw=x.draw||{};x.res=x.res||{};for(let d=1;d<=x.cfg.D;d++){x.draw[d]=x.draw[d]||{};x.res[d]=x.res[d]||{}}x.manual=x.manual||{};x.pk=x.pk||{};x.rnd=x.rnd||{};x.tie=x.tie||'shared';return x}
-const blank=cfg=>norm({cfg:{...CFGD,...(cfg||{})},players:[],nid:1,draw:{},res:{},tie:'shared',rnd:{},manual:{}});
+var MAX=20;const PK0=['AC','AD','AE','AD','AE','BC','BD','BE','BD','BE','CA','CB','CE','CB','CD','DC','DA','DB','DA','DC','EA','EB','EC','EA','EB'];const KEY='zawody_feeder_v1',IDX='zawody_index_v1',CK=id=>'zawody_c_'+id,CFGD={name:'Zawody',K:2,per:10,D:2};
+function norm(x){x.cfg=x.cfg||{...CFGD};x.draw=x.draw||{};x.res=x.res||{};for(let d=1;d<=x.cfg.D;d++){x.draw[d]=x.draw[d]||{};x.res[d]=x.res[d]||{}}x.manual=x.manual||{};x.pk=x.pk||{};if(!Array.isArray(x.pkl))x.pkl=(x.cfg.D===2&&x.cfg.K===5)?[...PK0]:[];x.rnd=x.rnd||{};x.tie=x.tie||'shared';return x}
+const blank=cfg=>norm({cfg:{...CFGD,...(cfg||{})},pkl:[],players:[],nid:1,draw:{},res:{},tie:'shared',rnd:{},manual:{}});
 let IX={cur:null,list:[]},S=load(),ui={day:1,edit:null,errs:[],po:'no',pr:[]};upMax();
 function upMax(){MAX=S.cfg.K*S.cfg.per}
 function persistIx(){try{localStorage.setItem(IDX,JSON.stringify(IX))}catch(e){}}
@@ -126,13 +126,13 @@ function saveRes(kind){const{d,id}=ui.edit,w=document.getElementById('wi').value
   ui.edit=null;save()}
 // ---------- widoki ----------
 const R={};
-const NAV=()=>[['home','Start'],['comps','Zawody'],['setup','Ustawienia'],['players','Zawodnicy'],['pkg','Pakiety z sektorami'],['pkdraw','Pakiety z sektorami losowanie'],['draw','Losowanie'],['sheets','Karty'],...DAYS().map(d=>['res'+d,'Wyniki D'+d]),...DAYS().map(d=>['rank'+d,'Ranking D'+d]),['final','Klasyfikacja'],['sectors','Sektory'],['admin','Admin'],['analiza','Analiza']];
+const NAV=()=>[['home','Start'],['comps','Zawody'],['setup','Ustawienia'],['players','Zawodnicy'],...(S.cfg.D>=2?[['pkg','Pakiety z sektorami'],['pkdraw','Pakiety z sektorami losowanie']]:[]),['draw','Losowanie'],['sheets','Karty'],...DAYS().map(d=>['res'+d,'Wyniki D'+d]),...DAYS().map(d=>['rank'+d,'Ranking D'+d]),['final','Klasyfikacja'],['sectors','Sektory'],['admin','Admin'],['analiza','Analiza']];
 const pl=(n,a,b,c)=>n==1?a:(n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14))?b:c;
 const route=()=>location.hash.slice(1)||'home';
 function pill(x){return x.status==='ok'?'<span class="ok">🟢 WYNIK WPISANY</span>':x.status==='dnf'?'<span class="mut">⚪ NIEUKOŃCZONY</span>':'<span class="mut">⚪ BRAK WYNIKU</span>'}
 const pb=k=>`<div class="row np"><button class="sec" onclick="window.print()">Drukuj</button><button onclick="expo('${k}','pdf')">PDF</button><button onclick="expo('${k}','xlsx')">Excel</button><button class="sec" onclick="expo('${k}','csv')">CSV</button><button class="sec" onclick="expo('${k}','png')">PNG</button></div>`;
 R.home=()=>`<h1>${esc(S.cfg.name)}</h1><div class="card"><span class="mut">${S.players.length}/${MAX} zawodników · ${K()} ${pl(K(),'sektor','sektory','sektorów')} po ${S.cfg.per} os. · ${S.cfg.D} ${pl(S.cfg.D,'dzień','dni','dni')}</span></div>
-<div class="grid">${[['players','ZAWODNICY'],['pkg','PAKIETY Z SEKTORAMI'],['pkdraw','PAKIETY — LOSOWANIE'],['draw','LOSOWANIE'],['sheets','KARTY DO DRUKU'],...DAYS().map(d=>['res'+d,'WYNIKI — DZIEŃ '+d]),...DAYS().map(d=>['rank'+d,'RANKING DNIA '+d]),['final','KLASYFIKACJA KOŃCOWA'],['sectors','SEKTORY'],['comps','ZAWODY'],['setup','USTAWIENIA'],['admin','ADMIN / KOPIA'],['analiza','ANALIZA']].map(([h,t],i)=>`<a class="big ${i%3==2?'alt':''}" href="#${h}">${t}</a>`).join('')}</div>`;
+<div class="grid">${[['players','ZAWODNICY'],...(S.cfg.D>=2?[['pkg','PAKIETY Z SEKTORAMI'],['pkdraw','PAKIETY — LOSOWANIE']]:[]),['draw','LOSOWANIE'],['sheets','KARTY DO DRUKU'],...DAYS().map(d=>['res'+d,'WYNIKI — DZIEŃ '+d]),...DAYS().map(d=>['rank'+d,'RANKING DNIA '+d]),['final','KLASYFIKACJA KOŃCOWA'],['sectors','SEKTORY'],['comps','ZAWODY'],['setup','USTAWIENIA'],['admin','ADMIN / KOPIA'],['analiza','ANALIZA']].map(([h,t],i)=>`<a class="big ${i%3==2?'alt':''}" href="#${h}">${t}</a>`).join('')}</div>`;
 const plCmp=(a,b)=>String(a.name||'').trim().localeCompare(String(b.name||'').trim(),'pl',{sensitivity:'base'})||a.no-b.no;
 function pOrd(){const l=[...S.players];if(ui.po==='az')return l.sort(plCmp);if(ui.po==='rnd'){const ix=id=>{const i=ui.pr.indexOf(id);return i<0?1e9:i};return l.sort((a,b)=>ix(a.id)-ix(b.id)||a.no-b.no)}return l.sort((a,b)=>a.no-b.no)}
 function setPO(m,ok){if(!S.players.length)return say('Najpierw dodaj zawodników.');if(!ok)return ask(m==='az'?'Ułożyć zawodników alfabetycznie (wg kolumny Imię i nazwisko) i nadać numery 1–'+S.players.length+'? Dotychczasowe numery zostaną zastąpione.':'Wylosować kolejność zawodników i nadać numery 1–'+S.players.length+'? Dotychczasowe numery zostaną zastąpione.',()=>setPO(m,1));(m==='az'?[...S.players].sort(plCmp):shuf(S.players)).forEach((q,k)=>q.no=k+1);ui.po='no';save()}
@@ -185,8 +185,8 @@ async function saveFile(n,data){
 const dl=(n,t)=>saveFile(n,t);
 const lib=(u,g)=>new Promise((ok,no)=>{if(window[g])return ok();const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('Nie udało się załadować biblioteki (brak internetu?).'));document.head.appendChild(s)});
 function tbl(kind){const C=compute(),Ds=DAYS(),num=+kind.replace(/\D/g,''),tr=a=>{a.k='t';return a},lb=a=>{a.k='l';return a};
-  if(kind==='pkg')return{t:'Pakiety z sektorami',minW:560,wi:[],lc:[],h:['Nr pakietu','Pakiet'],rows:PK.map((c,i)=>[i+1,c])};
-  if(kind==='pkdraw')return{t:'Pakiety z sektorami — losowanie',minW:820,wi:[],lc:[1],h:['Nr','Zawodnik','Nr pakietu','Pakiet'],rows:[...S.players].sort((a,b)=>a.no-b.no).map(p=>[p.no,p.name,S.pk[p.id]||'',S.pk[p.id]?PK[S.pk[p.id]-1]:''])};
+  if(kind==='pkg')return{t:'Pakiety z sektorami',minW:560,wi:[],lc:[],h:['Nr pakietu','Pakiet'],rows:PKL().map((c,i)=>[i+1,c])};
+  if(kind==='pkdraw')return{t:'Pakiety z sektorami — losowanie',minW:820,wi:[],lc:[1],h:['Nr','Zawodnik','Nr pakietu','Pakiet'],rows:[...S.players].sort((a,b)=>a.no-b.no).map(p=>[p.no,p.name,S.pk[p.id]||'',S.pk[p.id]?PKL()[S.pk[p.id]-1]||'':''])};
   if(kind==='final'){const rows=[...C.full,...C.part,...C.none];
     return{t:'Klasyfikacja końcowa',lc:[1],wi:[...Ds.map((d,i)=>4+i*4),2+4*Ds.length+1],
       h:['Miejsce','Zawodnik',...Ds.flatMap(d=>['D'+d+' sektor','D'+d+' nr stanowiska','D'+d+' waga (kg)','D'+d+' punkty']),'Suma punktów','Łącznie waga (kg)'],
@@ -361,16 +361,49 @@ async function sheetsPDF(d){try{
   saveFile('karty-wynikow'+(d?'-dzien-'+d:'')+'.pdf',doc.output('arraybuffer'))
 }catch(e){say('Nie udało się utworzyć pliku: '+((e&&e.message)||e))}}
 // ---------- pakiety ----------
-const PK=['AC','AD','AE','AD','AE','BC','BD','BE','BD','BE','CA','CB','CE','CB','CD','DC','DA','DB','DA','DC','EA','EB','EC','EA','EB'];
-R.pkg=()=>`<h2>Pakiety z sektorami</h2>${pb('pkg')}<div class="card" style="max-width:300px"><table class="ctr"><tr><th>Nr pakietu</th><th>Pakiet</th></tr>${PK.map((c,i)=>`<tr><td class="pl">${i+1}</td><td class="num" style="font-size:1.3rem">${c}</td></tr>`).join('')}</table></div>`;
-function pkLab(id){const n=S.pk[id];if(!n)return['',0];return S.players.some(p=>p.id!==id&&S.pk[p.id]===n)?['Pakiet '+n+' już wylosowany',1]:[PK[n-1],0]}
-R.pkdraw=()=>`<h2>Pakiety z sektorami — losowanie</h2><p class="mut">Wpisz numer pakietu (1–${PK.length}) przy zawodniku — wylosowany pakiet pokaże się obok. Wpisano: <b id="pkc"></b></p>
+const PKL=()=>S.pkl||[];
+const pkNorm=v=>String(v||'').toUpperCase().replace(/[^A-Z]/g,'');
+function pkErr(c){const D=S.cfg.D,sec=SECS();if(!c)return'pusty';if(c.length!==D)return'potrzeba '+D+' '+pl(D,'litery','liter','liter')+' (po jednej na dzień)';
+  const z=[...c].find(x=>!sec.includes(x));if(z)return'nie ma sektora '+z;if(new Set(c).size!==c.length)return'sektor powtarza się';return''}
+function pkFix(){const n=PKL().length;for(const k in S.pk)if(S.pk[k]>n)delete S.pk[k]}
+function pkStore(){try{localStorage.setItem(CK(IX.cur),JSON.stringify(S))}catch(e){}}
+R.pkg=()=>{const L=PKL(),bad=L.filter(c=>pkErr(c)).length,sec=SECS();
+  return `<h2>Pakiety z sektorami</h2><p class="mut">Pakiet to sektory na kolejne dni: ${S.cfg.D} ${pl(S.cfg.D,'litera','litery','liter')} z zakresu ${sec[0]}–${sec[sec.length-1]}, np. <b>${sec.slice(0,S.cfg.D).join('')}</b> = dzień 1 sektor ${sec[0]}${S.cfg.D>1?', dzień 2 sektor '+sec[1]:''}.</p>
+${L.length?pb('pkg'):''}<div class="row np"><button onclick="pkAdd()">+ Dodaj pakiet</button><button class="sec" onclick="pkf.click()">📂 Importuj plik (Excel, CSV, TXT)</button><input id="pkf" type="file" accept=".xlsx,.xls,.ods,.csv,.txt" hidden onchange="pkFile(this.files[0]);this.value=''"><button class="sec" onclick="ui.pkp=!ui.pkp;render()">📋 Wklej listę</button>${L.length?`<button class="sec" onclick="ask('Usunąć wszystkie pakiety? Wpisane numery pakietów przy zawodnikach też zostaną wyczyszczone.',()=>{S.pkl=[];S.pk={};save()})">Wyczyść</button>`:''}</div>
+${ui.pkp?`<div class="card np" style="max-width:520px"><label>Wklej pakiety — jeden w wierszu, np. <b>AC</b> albo <b>1;AC</b> (prosto z Excela też działa)</label><textarea id="pkt" rows="8" style="width:100%;box-sizing:border-box;font-family:inherit"></textarea><div class="row"><button onclick="pkImport(document.getElementById('pkt').value)">Wczytaj</button><button class="sec" onclick="ui.pkp=false;render()">Anuluj</button></div></div>`:''}
+<p class="mut">Pakietów: <b>${L.length}</b>${bad?` · <span style="color:#d64545">do poprawy: <b>${bad}</b></span>`:''}${L.length&&L.length<S.players.length?` · <span style="color:#d64545">mniej pakietów niż zawodników (${S.players.length})</span>`:''}</p>
+${L.length?`<div class="card" style="max-width:460px"><table class="ctr"><tr><th>Nr pakietu</th><th>Pakiet</th><th class="np"></th></tr>${L.map((c,i)=>{const e=pkErr(c);return`<tr><td class="pl">${i+1}</td><td><input value="${esc(c)}" maxlength="12" style="width:110px;text-align:center;font-size:1.2rem;font-weight:700;text-transform:uppercase${e?';border-color:#d64545':''}" oninput="pkEd(this,${i})" onchange="save()"><div id="pke${i}" style="color:#d64545;font-size:.8rem">${esc(e)}</div></td><td class="np"><button class="sec" title="Usuń pakiet" onclick="pkDel(${i})">✕</button></td></tr>`}).join('')}</table></div>`:'<div class="card mut">Brak pakietów. Dodaj je ręcznie, zaimportuj plik albo wklej listę.</div>'}`};
+function pkAdd(){S.pkl=[...PKL(),''];save();setTimeout(()=>{const x=document.querySelectorAll('#app table input');x.length&&x[x.length-1].focus()},0)}
+function pkDel(i){const go=()=>{S.pkl.splice(i,1);for(const k in S.pk){if(S.pk[k]===i+1)delete S.pk[k];else if(S.pk[k]>i+1)S.pk[k]--}save()};
+  Object.values(S.pk).includes(i+1)?ask('Pakiet '+(i+1)+' jest już przypisany zawodnikowi. Usunąć go mimo to?',go):go()}
+function pkEd(el,i){const c=pkNorm(el.value);S.pkl[i]=c;const e=pkErr(c);el.style.borderColor=e?mc('#d64545'):'';const m=document.getElementById('pke'+i);if(m)m.textContent=e;pkStore()}
+function pkParse(txt){const out=[],skip=[];let auto=0;const D=S.cfg.D;
+  String(txt||'').split(/\r?\n/).forEach((ln,li)=>{if(!ln.trim())return;
+    const t=ln.split(/[;,\t|]+|\s+/).map(x=>x.trim().replace(/^["']|["']$/g,'')).filter(Boolean);let nr=null;
+    if(t.length>1&&/^\d+\.?$/.test(t[0]))nr=parseInt(t.shift());
+    const hdr=t.some(x=>/\d/.test(x)||/[^A-Za-z.\-\/]/.test(x)||(x.replace(/[^A-Za-z]/g,'').length>D&&/[a-z]/.test(x))),c=pkNorm(t.join(''));
+    if(!t.length||hdr||!c){skip.push(li+1);return}
+    out.push({nr:nr??(1e6+auto++),c})});
+  out.sort((a,b)=>a.nr-b.nr);return{list:out.map(x=>x.c),skip}}
+function pkImport(txt){const{list,skip}=pkParse(txt);
+  if(!list.length)return say('Nie znaleziono żadnych pakietów. Każdy pakiet w osobnym wierszu, np. AC albo 1;AC.');
+  const go=()=>{S.pkl=list;pkFix();ui.pkp=false;save();
+    const bad=list.filter(c=>pkErr(c)).length,msg=['Wczytano pakietów: '+list.length+'.'];
+    if(bad)msg.push('Do poprawy: '+bad+' (zaznaczone na czerwono).');if(skip.length)msg.push('Pominięto wiersze: '+skip.slice(0,15).join(', ')+(skip.length>15?'…':'')+' (nagłówki lub niepoprawne dane).');
+    say(msg.join(' '))};
+  PKL().length?ask('Zastąpić obecne pakiety ('+PKL().length+') wczytaną listą ('+list.length+')?',go):go()}
+async function pkFile(f){if(!f)return;try{
+  if(/\.(xlsx|xls|ods)$/i.test(f.name)){await lib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX');
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});return pkImport(XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]],{FS:';',blankrows:false}))}
+  pkImport(await f.text())}catch(e){say('Nie udało się wczytać pliku: '+((e&&e.message)||e))}}
+function pkLab(id){const n=S.pk[id];if(!n)return['',0];return S.players.some(p=>p.id!==id&&S.pk[p.id]===n)?['Pakiet '+n+' już wylosowany',1]:[PKL()[n-1]||'',0]}
+R.pkdraw=()=>!PKL().length?`<h2>Pakiety z sektorami — losowanie</h2><div class="card">Najpierw dodaj lub zaimportuj pakiety w zakładce <a href="#pkg">Pakiety z sektorami</a>.</div>`:`<h2>Pakiety z sektorami — losowanie</h2><p class="mut">Wpisz numer pakietu (1–${PKL().length}) przy zawodniku — wylosowany pakiet pokaże się obok. Wpisano: <b id="pkc"></b></p>
 <div class="row np"><button id="pkb" onclick="expo('pkdraw','png')" disabled>PNG</button><button class="sec" onclick="randPk()">🎲 Losuj pakiety (test)</button><button class="sec" onclick="ask('Wyczyścić wszystkie numery pakietów?',()=>{S.pk={};save()})">Wyczyść</button></div>
-<div class="card w" style="max-width:520px"><table><tr><th>Zawodnik</th><th>Nr pakietu</th><th>Pakiet</th></tr>${[...S.players].sort((a,b)=>a.no-b.no).map(p=>{const[t,e]=pkLab(p.id);return`<tr><td>${p.no}. ${esc(p.name)}</td><td><input type="number" min="1" max="${PK.length}" style="width:80px" value="${S.pk[p.id]??''}" oninput="pkIn(this,${p.id})"></td><td><b id="pk${p.id}" class="num" style="color:${e?'#d64545':'#009fe3'}">${esc(t)}</b></td></tr>`}).join('')}</table></div>`;
+<div class="card w" style="max-width:520px"><table><tr><th>Zawodnik</th><th>Nr pakietu</th><th>Pakiet</th></tr>${[...S.players].sort((a,b)=>a.no-b.no).map(p=>{const[t,e]=pkLab(p.id);return`<tr><td>${p.no}. ${esc(p.name)}</td><td><input type="number" min="1" max="${PKL().length}" style="width:80px" value="${S.pk[p.id]??''}" oninput="pkIn(this,${p.id})"></td><td><b id="pk${p.id}" class="num" style="color:${e?'#d64545':'#009fe3'}">${esc(t)}</b></td></tr>`}).join('')}</table></div>`;
 function randPk(ok){if(!ok&&Object.keys(S.pk).length)return ask('Nadpisać wpisane numery pakietów losowymi?',()=>randPk(1));
-  if(S.players.length>PK.length)return say('Zawodników jest więcej niż pakietów ('+PK.length+').');
-  const n=shuf(rng(1,PK.length));S.pk={};S.players.forEach((p,i)=>S.pk[p.id]=n[i]);save()}
-function pkIn(el,id){const n=parseInt(el.value);if(n>=1&&n<=PK.length)S.pk[id]=n;else delete S.pk[id];
+  if(S.players.length>PKL().length)return say('Zawodników jest więcej niż pakietów ('+PKL().length+').');
+  const n=shuf(rng(1,PKL().length));S.pk={};S.players.forEach((p,i)=>S.pk[p.id]=n[i]);save()}
+function pkIn(el,id){const n=parseInt(el.value);if(n>=1&&n<=PKL().length)S.pk[id]=n;else delete S.pk[id];
   try{localStorage.setItem(CK(IX.cur),JSON.stringify(S))}catch(e){}el.style.borderColor=el.value&&!S.pk[id]?mc('#d64545'):'';pkRef()}
 function pkRef(){let c=0,bad=0;S.players.forEach(p=>{const[t,e]=pkLab(p.id),b=document.getElementById('pk'+p.id);if(b){b.textContent=t;b.style.color=mc(e?'#d64545':'#009fe3')}if(S.pk[p.id])c++;if(e)bad++});
   const b=document.getElementById('pkb'),i=document.getElementById('pkc');if(b)b.disabled=!(S.players.length&&c===S.players.length&&!bad);if(i)i.textContent=c+'/'+S.players.length}
@@ -438,7 +471,7 @@ function render(){
   document.getElementById('nav').innerHTML=IX.cur?NAV().map(([h,t])=>`<a href="#${h}" class="${r===h?'on':''}">${t}</a>`).join(''):'';
   const m=/^(res|rank)(\d+)$/.exec(r);let f=R[r];
   if(m&&+m[2]>=1&&+m[2]<=S.cfg.D)f=()=>(m[1]==='res'?resView:rankView)(+m[2]);
-  if(!f)f=R.home;
+  if(!f||((r==='pkg'||r==='pkdraw')&&S.cfg.D<2))f=R.home;
   const a=document.getElementById('app');
   a.innerHTML=mc(f()+(ui.edit?editModal():'')+(ui.dlg?dlgModal():''));if(r==='pkdraw')pkRef();
   a.querySelectorAll('h1,h2').forEach(h=>{if(!h.children.length){const raw=h.textContent.trim(),e=/[!?]$/.test(raw)?'':'.',t=raw.replace(/\.$/,'').split(' '),l=t.pop();h.innerHTML=(t.length?esc(t.join(' '))+' ':'')+'<b>'+esc(l)+e+'</b>'}})}
