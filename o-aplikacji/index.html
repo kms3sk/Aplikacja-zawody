@@ -38,13 +38,14 @@ table{width:100%;border-collapse:collapse}td{padding:12px 0;border-bottom:1px so
 <div><small data-t="i1">Kategoria</small><b data-t="i1b">Sport</b><span data-t="i1s">wędkarstwo</span></div>
 <div><small data-t="i2">Języki</small><b>PL</b><span data-t="i2s">+ angielski</span></div>
 <div><small data-t="i3">Internet</small><b>Offline</b><span data-t="i3s">działa bez zasięgu</span></div>
-<div><small data-t="i4">Wersja</small><b>2.1</b><span data-t="i4s">grudzień 2026</span></div>
+<div><small data-t="i4">Wersja</small><b>2.2</b><span data-t="i4s">grudzień 2026</span></div>
 <div><small data-t="i5">Rozmiar</small><b>0,5</b><span>MB</span></div>
 </div>
 
 <h2 data-t="new">Co nowego</h2>
-<div class="ver"><span data-t="vno">Wersja 2.1</span><span data-t="vdt">1 grudnia 2026</span></div>
+<div class="ver"><span data-t="vno">Wersja 2.2</span><span data-t="vdt">1 grudnia 2026</span></div>
 <div class="clamp c" id="chg"><ul class="ch" data-t="chl">
+<li>Kolejność losowania: sektory w ustawionej kolejności, w 1. dniu od wylosowanego numeru, od 2. dnia od najmniejszej wagi z poprzedniego dnia. Wydruk i PNG.</li>
 <li>Automatyczne kopie: aplikacja sama zapisuje w telefonie 30 ostatnich kopii, przywracanie w Admin.</li>
 <li>Ważenie kilku siatek: wpisz wagę każdej siatki („+ Kolejna siatka”), aplikacja sama je zsumuje.</li>
 <li>Pole na największą rybę zawsze widoczne w trybie ważenia.</li>
@@ -75,12 +76,12 @@ table{width:100%;border-collapse:collapse}td{padding:12px 0;border-bottom:1px so
 </div>
 <div class="lb" id="lb"><img alt=""></div>
 <script>
-const T={pl:{sub:'Wyniki zawodów wędkarskich',open:'Otwórz',i1:'Kategoria',i1b:'Sport',i1s:'wędkarstwo',i2:'Języki',i2s:'+ angielski',i3:'Internet',i3s:'działa bez zasięgu',i4:'Wersja',i4s:'grudzień 2026',i5:'Rozmiar',new:'Co nowego',vid:'Poradnik wideo',vno:'Wersja 2.1',vdt:'1 grudnia 2026',more:'więcej',less:'mniej',prev:'Podgląd',about:'Opis',feat:'Funkcje',inst:'Jak zainstalować',inf:'Informacje',
+const T={pl:{sub:'Wyniki zawodów wędkarskich',open:'Otwórz',i1:'Kategoria',i1b:'Sport',i1s:'wędkarstwo',i2:'Języki',i2s:'+ angielski',i3:'Internet',i3s:'działa bez zasięgu',i4:'Wersja',i4s:'grudzień 2026',i5:'Rozmiar',new:'Co nowego',vid:'Poradnik wideo',vno:'Wersja 2.2',vdt:'1 grudnia 2026',more:'więcej',less:'mniej',prev:'Podgląd',about:'Opis',feat:'Funkcje',inst:'Jak zainstalować',inf:'Informacje',
  F:[['users','Zawodnicy i losowanie','Stanowiska i pakiety z sektorami, ręcznie albo automatycznie'],['scale','Ważenie nad wodą','Duży ekran, stanowisko po stanowisku'],['trophy','Punkty i klasyfikacja','Liczą się same, z rozstrzyganiem remisów'],['share','PNG, PDF, Excel','Udostępnianie wyników jednym kliknięciem'],['print','Karty do druku','Osobna karta dla każdego sektora'],['wifi','Bez internetu','Działa nad wodą bez zasięgu']],
  I:[['Kategoria','Sport · wędkarstwo'],['Działa na','iPhone, Android, komputer (w przeglądarce)'],['Języki','polski, angielski'],['Rozmiar','ok. 0,5 MB'],['Prywatność','dane zostają na Twoim urządzeniu']],
  alt:'Podgląd aplikacji'},
-en:{sub:'Fishing match results',open:'Open',i1:'Category',i1b:'Sport',i1s:'fishing',i2:'Languages',i2s:'+ Polish',i3:'Internet',i3s:'works without signal',i4:'Version',i4s:'December 2026',i5:'Size',new:'What’s new',vid:'Video guide',vno:'Version 2.1',vdt:'1 December 2026',more:'more',less:'less',prev:'Preview',about:'Description',feat:'Features',inst:'How to install',inf:'Information',
- chl:'<li>Automatic backups: the app keeps the last 30 backups on the phone, restore them in Admin.</li><li>Weighing several nets: enter each net (“+ Another net”) and the app adds them up.</li><li>Biggest fish field always visible in weigh-in mode.</li><li>Results, the change log and the result window show how many nets made up the weight.</li><li>Earlier in 2.0: new look with a bottom bar, weigh-in mode, “Share”, English version.</li>',
+en:{sub:'Fishing match results',open:'Open',i1:'Category',i1b:'Sport',i1s:'fishing',i2:'Languages',i2s:'+ Polish',i3:'Internet',i3s:'works without signal',i4:'Version',i4s:'December 2026',i5:'Size',new:'What’s new',vid:'Video guide',vno:'Version 2.2',vdt:'1 December 2026',more:'more',less:'less',prev:'Preview',about:'Description',feat:'Features',inst:'How to install',inf:'Information',
+ chl:'<li>Draw order: sections in a set order; on day 1 from the drawn number, from day 2 from the lowest weight of the previous day. Print and PNG.</li><li>Automatic backups: the app keeps the last 30 backups on the phone, restore them in Admin.</li><li>Weighing several nets: enter each net (“+ Another net”) and the app adds them up.</li><li>Biggest fish field always visible in weigh-in mode.</li><li>Results, the change log and the result window show how many nets made up the weight.</li><li>Earlier in 2.0: new look with a bottom bar, weigh-in mode, “Share”, English version.</li>',
  desc:'<p>Peg runs a fishing match from the list of anglers to the final standings. It draws pegs and section rotations, counts section points and prints score sheets.</p><p style="margin-top:10px">At the water you enter weights in weigh-in mode and the standings update themselves. Share results as an image or save them to PDF and Excel. Everything works in your phone’s browser, even without internet. Your data stays on your device.</p>',
  ios:'<li>Open the <a href="../">app page</a> in Safari.</li><li>Tap “Share” (the square with an arrow).</li><li>Choose “Add to Home Screen” and “Add”.</li>',
  and:'<li>Open the <a href="../">app page</a> in Chrome.</li><li>Tap the ⋮ menu in the top right.</li><li>Choose “Install app” or “Add to Home screen”.</li>',
