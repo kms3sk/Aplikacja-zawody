@@ -1,0 +1,3 @@
+Czcionki Lato i Montserrat są na licencji SIL Open Font License 1.1 (wolno je używać i rozpowszechniać, także komercyjnie).
+Lato: (c) Łukasz Dziedzic. Montserrat: (c) The Montserrat Project Authors.
+Pliki są okrojone do znaków łacińskich z polskimi literami.

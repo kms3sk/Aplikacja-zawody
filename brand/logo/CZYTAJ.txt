@@ -1,0 +1,16 @@
+PEG - logo (z oryginalnego wektora Solski Team)
+
+PDF  - drukarnia, ploter, haft, grawer (wektor)
+EPS  - starsze programy, niektóre hafciarnie (wektor)
+SVG  - strony, aplikacje, grafik (wektor)
+PNG  - ekran i dokumenty, 2000 px, przezroczyste tło
+
+Wersje:
+peg-logo-match-results  - logo z podpisem (podstawowe)
+peg-logo                - logo bez podpisu
+peg-sygnet              - sama rybka
+peg-logotyp             - sam napis "peg"
+
+-czarny = na jasne tło, -bialy = na ciemne tło
+Napisy zamienione na krzywe (krój Montserrat nie jest potrzebny).
+Zasady użycia: brandbook Peg.

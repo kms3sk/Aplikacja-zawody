@@ -1,7 +1,7 @@
 {
-  "name": "Zawody Feeder",
-  "short_name": "Zawody",
-  "description": "Prowadzenie zawodów wędkarskich: zawodnicy, pakiety, losowanie, wyniki i klasyfikacja.",
+  "name": "Peg",
+  "short_name": "Peg",
+  "description": "Peg — match results. Wyniki zawodów wędkarskich: zawodnicy, pakiety, losowanie, punktacja i klasyfikacja.",
   "lang": "pl",
   "start_url": "./",
   "scope": "./",
