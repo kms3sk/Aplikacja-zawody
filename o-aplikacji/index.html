@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Peg — wyniki zawodów wędkarskich</title>
+<meta name="description" content="Peg — aplikacja do prowadzenia zawodów wędkarskich: zawodnicy, losowanie, ważenie, punkty sektorowe i klasyfikacja. Działa w telefonie, także bez internetu.">
+<meta property="og:title" content="Peg — match results"><meta property="og:description" content="Wyniki zawodów wędkarskich w telefonie."><meta property="og:image" content="img/pl-1.jpg">
+<meta name="theme-color" content="#000000"><link rel="icon" href="../icon-192.png"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+@font-face{font-family:Lato;font-weight:400;src:url(../fonts/lato-400.woff) format('woff')}@font-face{font-family:Lato;font-weight:700 900;src:url(../fonts/lato-700.woff) format('woff')}@font-face{font-family:Montserrat;font-weight:100 900;src:url(../fonts/montserrat.woff) format('woff')}
+:root{--a:#d4925a;--s:#1c1c1e;--m:#9a9a9a;--ln:#2a2a2a}
+*{box-sizing:border-box;margin:0}html{-webkit-text-size-adjust:100%}body{background:#000;color:#fff;font:400 17px/1.45 Lato,system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+.w{max-width:760px;margin:0 auto;padding:0 20px 60px}a{color:var(--a)}
+.tb{display:flex;justify-content:space-between;align-items:center;padding:14px 0 6px}.cb{width:48px;height:48px;border-radius:50%;background:var(--s);display:flex;align-items:center;justify-content:center;color:#fff;border:0;cursor:pointer;text-decoration:none;font:700 15px Lato}
+.lg{display:flex;background:var(--s);border-radius:24px;padding:4px}.lg button{border:0;background:none;color:var(--m);font:700 14px Lato;padding:9px 14px;border-radius:20px;cursor:pointer}.lg button.on{background:#000;color:#fff}
+.hd{display:flex;gap:20px;align-items:flex-start;margin:22px 0 26px}.ic{width:124px;height:124px;border-radius:28px;flex:none;box-shadow:0 0 0 1px #ffffff14}
+.hd h1{font:700 30px/1.12 Montserrat,sans-serif;letter-spacing:-.01em}.hd .sub{color:var(--m);margin:4px 0 16px}.btn{display:inline-block;background:var(--a);color:#111;font:700 18px Lato;padding:11px 30px;border-radius:26px;text-decoration:none}
+.info{display:flex;overflow-x:auto;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);margin:0 -20px;padding:14px 4px;scrollbar-width:none}.info::-webkit-scrollbar{display:none}
+.info div{flex:none;min-width:150px;text-align:center;padding:0 16px;border-right:1px solid var(--ln)}.info div:last-child{border:0}.info small{display:block;color:var(--m);font-size:12px;letter-spacing:.06em;text-transform:uppercase}.info b{display:block;font:700 24px/1.3 Montserrat;color:#c9c9c9;margin:4px 0 2px}.info span{color:var(--m);font-size:14px}
+h2{font:700 25px Montserrat;margin:34px 0 12px;display:flex;align-items:center;gap:8px}
+.ver{display:flex;justify-content:space-between;color:var(--m);font-size:15px;margin-bottom:8px}
+.clamp{position:relative}.clamp.c{max-height:4.4em;overflow:hidden}.clamp.c::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.5em;background:linear-gradient(transparent,#000)}
+.more{background:none;border:0;color:var(--a);font:400 17px Lato;padding:4px 0;cursor:pointer;float:right}
+ul.ch{padding-left:1.1em}ul.ch li{margin:3px 0}
+.pv{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -20px;padding:4px 20px 10px;scrollbar-width:none}.pv::-webkit-scrollbar{display:none}
+.pv img{flex:none;width:250px;aspect-ratio:1/2;border-radius:26px;scroll-snap-align:start;cursor:zoom-in;background:var(--s)}
+.ft{display:grid;gap:4px}.fr{display:flex;gap:15px;align-items:center;padding:8px 0}.fi{width:52px;height:52px;border-radius:50%;background:var(--s);display:flex;align-items:center;justify-content:center;flex:none}.fr b{display:block;font-weight:400}.fr span{color:var(--m);font-size:15px}
+.st{background:var(--s);border-radius:18px;padding:16px 18px;margin:10px 0}.st h3{font:700 18px Montserrat;margin-bottom:8px}.st ol{padding-left:1.2em}.st li{margin:4px 0}
+table{width:100%;border-collapse:collapse}td{padding:12px 0;border-bottom:1px solid var(--ln);vertical-align:top}td:first-child{color:var(--m);width:42%}td:last-child{text-align:right}
+.foot{text-align:center;color:var(--m);font-size:14px;margin-top:40px}.foot svg{width:34px;height:34px;display:block;margin:0 auto 8px;opacity:.8}
+.lb{position:fixed;inset:0;background:#000e;display:none;align-items:center;justify-content:center;z-index:9;padding:20px}.lb.on{display:flex}.lb img{max-height:92vh;max-width:100%;border-radius:24px}
+@media(min-width:700px){.pv img{width:300px}.hd h1{font-size:36px}.ic{width:150px;height:150px;border-radius:34px}}
+</style></head><body>
+<div class="w">
+<div class="tb"><div class="lg"><button data-l="pl" class="on">PL</button><button data-l="en">EN</button></div><button class="cb" id="sh" aria-label="Udostępnij"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
+
+<div class="hd"><img class="ic" src="../icon-512.png" alt="Peg"><div><h1>Peg</h1><div class="sub" data-t="sub">Wyniki zawodów wędkarskich</div><a class="btn" href="../" data-t="open">Otwórz</a></div></div>
+
+<div class="info">
+<div><small data-t="i1">Cena</small><b data-t="i1b">0 zł</b><span data-t="i1s">za darmo</span></div>
+<div><small data-t="i2">Języki</small><b>PL</b><span data-t="i2s">+ angielski</span></div>
+<div><small data-t="i3">Internet</small><b>Offline</b><span data-t="i3s">działa bez zasięgu</span></div>
+<div><small data-t="i4">Wersja</small><b>2.0</b><span data-t="i4s">grudzień 2026</span></div>
+<div><small data-t="i5">Rozmiar</small><b>0,5</b><span>MB</span></div>
+</div>
+
+<h2 data-t="new">Co nowego</h2>
+<div class="ver"><span data-t="vno">Wersja 2.0</span><span data-t="vdt">1 grudnia 2026</span></div>
+<div class="clamp c" id="chg"><ul class="ch" data-t="chl">
+<li>Nowy wygląd: pasek na dole, czytelny Start i wyniki jako lista. Cztery wersje kolorów.</li>
+<li>Tryb ważenia nad wodą: duży ekran, stanowisko po stanowisku.</li>
+<li>Przycisk „Udostępnij” — wyniki prosto do WhatsAppa i Messengera.</li>
+<li>Przypomnienie o kopii danych i historia zmian wyników.</li>
+<li>Wersja angielska.</li>
+<li>Logo z MATCH RESULTS na wszystkich plikach, ostrzejsze PNG, czcionki działające offline.</li></ul></div>
+<button class="more" data-x="chg" data-t="more">więcej</button><div style="clear:both"></div>
+
+<h2 data-t="prev">Podgląd</h2>
+<div class="pv" id="pv"></div>
+
+<h2 data-t="about">Opis</h2>
+<div class="clamp c" id="ds" data-t="desc"><p>Peg prowadzi zawody wędkarskie od listy zawodników do klasyfikacji końcowej. Losuje stanowiska i pakiety z sektorami, liczy punkty sektorowe i drukuje karty wyników.</p><p style="margin-top:10px">Nad wodą wpisujesz wagi w trybie ważenia, a klasyfikacja przelicza się sama. Wyniki udostępniasz jako obraz albo zapisujesz do PDF i Excela. Wszystko działa w przeglądarce telefonu, także bez internetu. Dane zostają na Twoim urządzeniu.</p></div>
+<button class="more" data-x="ds" data-t="more">więcej</button><div style="clear:both"></div>
+
+<h2 data-t="feat">Funkcje</h2>
+<div class="ft" id="ft"></div>
+
+<h2 data-t="inst">Jak zainstalować</h2>
+<div class="st"><h3>iPhone</h3><ol data-t="ios"><li>Otwórz <a href="../">stronę aplikacji</a> w Safari.</li><li>Stuknij „Udostępnij” (kwadrat ze strzałką).</li><li>Wybierz „Do ekranu początkowego” i „Dodaj”.</li></ol></div>
+<div class="st"><h3>Android</h3><ol data-t="and"><li>Otwórz <a href="../">stronę aplikacji</a> w Chrome.</li><li>Stuknij menu ⋮ w prawym górnym rogu.</li><li>Wybierz „Zainstaluj aplikację” albo „Dodaj do ekranu głównego”.</li></ol></div>
+
+<h2 data-t="inf">Informacje</h2>
+<table id="it"></table>
+
+<div class="foot"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="-80.00 -80.00 1112.31 1160.00"><g fill="#ffffff"><g transform="translate(0.000,0.000) scale(9.456265) translate(-78.6758,-38.2852)"><path d="M 177.699219 62.023438 C 167.628906 47.160156 150.855469 38.285156 132.835938 38.285156 C 102.972656 38.285156 78.675781 62.628906 78.675781 92.488281 C 78.675781 120.886719 101.777344 144.035156 130.175781 144.035156 C 138.449219 144.035156 146.675781 142.023438 153.96875 138.21875 L 160.5 134.8125 L 142.964844 117.277344 L 135.320312 124.925781 L 141.90625 131.511719 C 138.136719 132.644531 134.214844 133.21875 130.175781 133.21875 C 107.742188 133.21875 89.492188 114.921875 89.492188 92.488281 C 89.492188 68.589844 108.933594 49.101562 132.835938 49.101562 C 146.191406 49.101562 158.691406 55.183594 166.863281 65.519531 C 163.003906 71.652344 156.175781 75.476562 148.742188 75.476562 C 141.039062 75.476562 133.898438 71.304688 130.109375 64.585938 L 120.691406 69.902344 C 126.394531 80.011719 137.144531 86.289062 148.742188 86.289062 C 161.46875 86.289062 173.015625 78.820312 178.164062 67.253906 L 179.382812 64.511719 Z M 177.699219 62.023438 "/><path d="M 155.574219 60.734375 C 155.574219 63.003906 153.734375 64.84375 151.464844 64.84375 C 149.195312 64.84375 147.355469 63.003906 147.355469 60.734375 C 147.355469 58.464844 149.195312 56.625 151.464844 56.625 C 153.734375 56.625 155.574219 58.464844 155.574219 60.734375 "/></g></g></svg>Peg — match results</div>
+</div>
+<div class="lb" id="lb"><img alt=""></div>
+<script>
+const T={pl:{sub:'Wyniki zawodów wędkarskich',open:'Otwórz',i1:'Cena',i1b:'0 zł',i1s:'za darmo',i2:'Języki',i2s:'+ angielski',i3:'Internet',i3s:'działa bez zasięgu',i4:'Wersja',i4s:'grudzień 2026',i5:'Rozmiar',new:'Co nowego',vno:'Wersja 2.0',vdt:'1 grudnia 2026',more:'więcej',less:'mniej',prev:'Podgląd',about:'Opis',feat:'Funkcje',inst:'Jak zainstalować',inf:'Informacje',
+ F:[['users','Zawodnicy i losowanie','Stanowiska i pakiety z sektorami, ręcznie albo automatycznie'],['scale','Ważenie nad wodą','Duży ekran, stanowisko po stanowisku'],['trophy','Punkty i klasyfikacja','Liczą się same, z rozstrzyganiem remisów'],['share','PNG, PDF, Excel','Udostępnianie wyników jednym kliknięciem'],['print','Karty do druku','Osobna karta dla każdego sektora'],['wifi','Bez internetu','Działa nad wodą bez zasięgu']],
+ I:[['Kategoria','Sport · wędkarstwo'],['Działa na','iPhone, Android, komputer (w przeglądarce)'],['Języki','polski, angielski'],['Rozmiar','ok. 0,5 MB'],['Cena','za darmo'],['Prywatność','dane zostają na Twoim urządzeniu']],
+ alt:'Podgląd aplikacji'},
+en:{sub:'Fishing match results',open:'Open',i1:'Price',i1b:'Free',i1s:'no cost',i2:'Languages',i2s:'+ Polish',i3:'Internet',i3s:'works without signal',i4:'Version',i4s:'December 2026',i5:'Size',new:'What’s new',vno:'Version 2.0',vdt:'1 December 2026',more:'more',less:'less',prev:'Preview',about:'Description',feat:'Features',inst:'How to install',inf:'Information',
+ chl:'<li>New look: bottom bar, a clear Home screen and results as a list. Four colour versions.</li><li>Weigh-in mode at the water: a big screen, peg by peg.</li><li>“Share” button — results straight to WhatsApp and Messenger.</li><li>Backup reminder and results change log.</li><li>English version.</li><li>MATCH RESULTS logo on all files, sharper PNG, fonts that work offline.</li>',
+ desc:'<p>Peg runs a fishing match from the list of anglers to the final standings. It draws pegs and section rotations, counts section points and prints score sheets.</p><p style="margin-top:10px">At the water you enter weights in weigh-in mode and the standings update themselves. Share results as an image or save them to PDF and Excel. Everything works in your phone’s browser, even without internet. Your data stays on your device.</p>',
+ ios:'<li>Open the <a href="../">app page</a> in Safari.</li><li>Tap “Share” (the square with an arrow).</li><li>Choose “Add to Home Screen” and “Add”.</li>',
+ and:'<li>Open the <a href="../">app page</a> in Chrome.</li><li>Tap the ⋮ menu in the top right.</li><li>Choose “Install app” or “Add to Home screen”.</li>',
+ F:[['users','Anglers and the draw','Pegs and section rotations, by hand or automatic'],['scale','Weigh-in at the water','A big screen, peg by peg'],['trophy','Points and standings','Calculated automatically, with tie-breaks'],['share','PNG, PDF, Excel','Share results in one tap'],['print','Score sheets','One sheet per section'],['wifi','No internet needed','Works at the water without signal']],
+ I:[['Category','Sports · fishing'],['Works on','iPhone, Android, computer (in the browser)'],['Languages','English, Polish'],['Size','about 0.5 MB'],['Price','free'],['Privacy','your data stays on your device']],
+ alt:'App preview'}};
+const IC={users:'<path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19"/><circle cx="10" cy="7.5" r="3.5"/><path d="M20 19v-1.5a3.5 3.5 0 0 0-2.6-3.4M15.5 4.2a3.5 3.5 0 0 1 0 6.6"/>',scale:'<path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0L5 7zM19 7l-3 7a3 3 0 0 0 6 0l-3-7z"/>',trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',share:'<path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',print:'<path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7" rx="1"/>',wifi:'<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/><path d="M3 3l18 18"/>'};
+const PL0={};document.querySelectorAll('[data-t]').forEach(e=>PL0[e.dataset.t]=e.innerHTML);
+let L=(()=>{try{return localStorage.getItem('peg_lang')||((navigator.language||'').startsWith('pl')?'pl':'en')}catch(e){return'pl'}})();
+function draw(){const t=T[L];document.documentElement.lang=L;document.title=L==='pl'?'Peg — wyniki zawodów wędkarskich':'Peg — fishing match results';
+ document.querySelectorAll('[data-t]').forEach(e=>{const k=e.dataset.t;e.innerHTML=(L==='pl'?PL0[k]:(t[k]!=null?t[k]:PL0[k]))});
+ document.querySelectorAll('.lg button').forEach(b=>b.classList.toggle('on',b.dataset.l===L));
+ document.getElementById('pv').innerHTML=[1,2,3,4,5,6].map(i=>`<img loading="lazy" src="img/${L}-${i}.jpg" alt="${t.alt} ${i}">`).join('');
+ document.getElementById('ft').innerHTML=t.F.map(([i,a,b])=>`<div class="fr"><div class="fi"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[i]}</svg></div><div><b>${a}</b><span>${b}</span></div></div>`).join('');
+ document.getElementById('it').innerHTML=t.I.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+ document.querySelectorAll('.more').forEach(b=>{const c=document.getElementById(b.dataset.x);b.textContent=c.classList.contains('c')?t.more:t.less})}
+document.querySelectorAll('.lg button').forEach(b=>b.onclick=()=>{L=b.dataset.l;try{localStorage.setItem('peg_lang',L)}catch(e){}draw()});
+document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{document.getElementById(b.dataset.x).classList.toggle('c');draw()});
+const lb=document.getElementById('lb');document.getElementById('pv').onclick=e=>{if(e.target.tagName==='IMG'){lb.querySelector('img').src=e.target.src;lb.classList.add('on')}};lb.onclick=()=>lb.classList.remove('on');
+document.getElementById('sh').onclick=async()=>{const u=location.href;try{if(navigator.share)return await navigator.share({title:'Peg',text:T[L].sub,url:u})}catch(e){if(e&&e.name==='AbortError')return}try{await navigator.clipboard.writeText(u);alert(L==='pl'?'Link skopiowany.':'Link copied.')}catch(e){prompt('Link:',u)}};
+draw();
+</script></body></html>
