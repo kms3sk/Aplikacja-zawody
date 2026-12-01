@@ -236,7 +236,7 @@ function validate(d){const e=[],seen={};
   return e}
 // ---------- wyniki ----------
 function parseW(t){t=String(t).trim().toLowerCase().replace(/\s/g,'');if(!t)return null;
-  const m=t.match(/^(\d+(?:[.,]\d+)?)(kg|g)?$/);if(!m)return NaN;
+  const m=t.match(/^(\d+(?:[.,]\d*)?)(kg|g)?$/);if(!m)return NaN;
   const v=parseFloat(m[1].replace(',','.'));
   return Math.round((m[2]==='kg'||(!m[2]&&/[.,]/.test(m[1])))?v*1000:v)}
 const wgList=d=>S.players.filter(p=>S.draw[d]&&S.draw[d][p.id]&&S.draw[d][p.id].s&&S.draw[d][p.id].st).sort((a,b)=>{const x=S.draw[d][a.id],y=S.draw[d][b.id];return x.s<y.s?-1:x.s>y.s?1:x.st-y.st});
